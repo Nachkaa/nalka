@@ -4,33 +4,33 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { requireCurrentUserId } from "@/features/auth/server/require-current-user-id";
+import {
+  getEventCreationDestination,
+  getEventDraftLoginUrl,
+} from "@/features/events/event-draft-navigation";
 import { claimEventDraft } from "@/features/events/server/event-draft";
 import { noIndexMetadata } from "@/lib/seo";
 
 export const metadata = noIndexMetadata;
 
 type Props = {
-  searchParams: Promise<{ draft?: string }>;
+  searchParams: Promise<{ draft?: string; next?: string }>;
 };
 
-function buildLoginUrl(token: string) {
-  const from = `/event/new/claim?draft=${encodeURIComponent(token)}`;
-  return `/login?${new URLSearchParams({ from, intent: "create-event" }).toString()}`;
-}
-
 export default async function ClaimEventDraftPage({ searchParams }: Props) {
-  const { draft: token = "" } = await searchParams;
+  const { draft: token = "", next } = await searchParams;
+  const inviteGroup = next === "invite-group";
   const session = await auth();
 
   if (!session?.user) {
-    redirect(buildLoginUrl(token));
+    redirect(getEventDraftLoginUrl(token, inviteGroup));
   }
 
   const userId = await requireCurrentUserId();
   const result = await claimEventDraft(token, userId);
 
   if (result.ok) {
-    redirect(`/event/${result.slug}`);
+    redirect(getEventCreationDestination(result.slug, inviteGroup));
   }
 
   const expired = result.reason === "expired";
@@ -50,7 +50,9 @@ export default async function ClaimEventDraftPage({ searchParams }: Props) {
         </div>
 
         <Button asChild className="w-full sm:w-auto">
-          <Link href="/event/new">Créer un nouvel événement</Link>
+          <Link href={inviteGroup ? "/event/new?occasion=christmas" : "/event/new"}>
+            {inviteGroup ? "Créer un nouveau Secret Santa" : "Créer un nouvel événement"}
+          </Link>
         </Button>
       </section>
     </main>
