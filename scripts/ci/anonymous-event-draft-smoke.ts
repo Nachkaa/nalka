@@ -88,6 +88,15 @@ async function main() {
 
   try {
     assert.equal((await get("/event/new")).status, 200, "Anonymous event wizard must render");
+    const express = await get("/event/new?occasion=christmas");
+    assert.equal(express.status, 200);
+    const expressHtml = await express.text();
+    assert.match(expressHtml, /Nom du groupe/);
+    assert.match(expressHtml, /Enregistrer et me connecter/);
+
+    const complete = await get("/event/new?occasion=christmas&mode=complete");
+    assert.equal(complete.status, 200);
+    assert.match(await complete.text(), /organisez-vous/);
 
     const token = await createEventDraft(buildDraftFormData());
     draftTokenHash = hashEventDraftToken(token);
@@ -176,6 +185,21 @@ async function main() {
       authenticatedClaim.pathname,
       "Repeated claim by the same verified owner must be idempotent",
     );
+
+    const expressClaimPath = `${claimPath}&next=invite-group`;
+    const expressLogin = redirectLocation(await get(expressClaimPath));
+    assert.equal(expressLogin.searchParams.get("from"), expressClaimPath);
+
+    const expressDestination = redirectLocation(await get(expressClaimPath, ownerSessionToken));
+    assert.equal(expressDestination.pathname, `/event/${eventSlug}/participants`);
+    assert.equal(expressDestination.searchParams.get("created"), "secret-santa");
+
+    const invitationPage = await get(
+      `${expressDestination.pathname}${expressDestination.search}`,
+      ownerSessionToken,
+    );
+    assert.equal(invitationPage.status, 200);
+    assert.match(await invitationPage.text(), /Copier le lien d’invitation/);
 
     console.log(
       "Anonymous event draft smoke passed: public wizard, long description, date and destination polls, auth handoff, verified ownership, idempotent claim.",

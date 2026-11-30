@@ -6,11 +6,13 @@ import { auth } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { requireEventForUser } from "@/features/events/permissions";
 import { prisma } from "@/lib/prisma";
-import { EventRsvpStatus, EventMemberRole as ROLE } from "@prisma/client";
+import { EventRsvpStatus, EventMemberRole as ROLE, EventModuleKey } from "@prisma/client";
+import { GroupInvitation } from "./GroupInvitation";
 import { ParticipantsPageContent } from "./ParticipantsPageContent";
 
 type Props = {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ created?: string }>;
 };
 
 type MemberForClient = {
@@ -39,8 +41,9 @@ function displayName(u?: { name: string | null; email: string | null } | null) {
   return u.email ?? "Inconnu";
 }
 
-export default async function ManageParticipantsPage({ params }: Props) {
+export default async function ManageParticipantsPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const { created } = await searchParams;
   if (!slug) notFound();
 
   const session = await auth();
@@ -63,6 +66,9 @@ export default async function ManageParticipantsPage({ params }: Props) {
   const roleByUser = new Map(event.memberships.map((m) => [m.userId, m.role]));
   const myRole = roleByUser.get(meId);
   const canManage = myRole === ROLE.OWNER || myRole === ROLE.ADMIN;
+  const hasSecretSanta = event.modules.some(
+    (module) => module.key === EventModuleKey.SECRET_SANTA && module.enabled,
+  );
 
   const members: MemberForClient[] = event.memberships.map((member) => {
     const userName = displayName(member.user);
@@ -119,6 +125,9 @@ export default async function ManageParticipantsPage({ params }: Props) {
         </Button>
       </div>
 
+      {canManage && hasSecretSanta ? (
+        <GroupInvitation slug={slug} justCreated={created === "secret-santa"} />
+      ) : null}
       <ParticipantsPageContent
         members={members}
         relatives={relatives}

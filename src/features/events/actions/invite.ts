@@ -55,7 +55,7 @@ async function resolveEvent(ref: string) {
 
 export async function createInviteToken(
   eventRef: string,
-  opts?: { uses?: number; ttlMinutes?: number },
+  opts?: { uses?: number | "group"; ttlMinutes?: number },
 ) {
   const session = await auth();
   if (!session?.user?.email) throw new Error("Unauthorized");
@@ -93,7 +93,8 @@ export async function createInviteToken(
     throw httpError("Event is full", 409);
   }
 
-  const requestedUses = Math.max(1, Math.trunc(opts?.uses ?? 1));
+  const requestedUses =
+    opts?.uses === "group" ? remainingCapacity : Math.max(1, Math.trunc(opts?.uses ?? 1));
   const allowedUses = Math.min(requestedUses, remainingCapacity);
 
   const code = randomBytes(16).toString("base64url");
