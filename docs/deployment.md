@@ -28,15 +28,15 @@ The shared-expense feature adds four tables without changing existing applicatio
 
 `migrate-shared-budget.mjs` can apply only `20261125120000_shared_expense_budget`, whose exact SQL SHA-256 is pinned in the source and must match the release manifest. Every previous migration must already match. The SQL and its new `_prisma_migrations` completion record commit in one PostgreSQL transaction; any error rolls both back. An already completed migration is verified and skipped. Missing, modified or unresolved migrations other than this reviewed addition still block deployment. No existing migration history is rewritten.
 
-CI verifies the packaged command, real PostgreSQL application, repeat execution and rollback after an induced DDL failure in isolated fixture schemas. The following activation command retains its original read-only history check, preview and rollback behavior. The previous application remains compatible with these additive tables if code rollback is required.
+CI verifies the packaged command, real PostgreSQL application, repeat execution and rollback after an induced DDL failure in isolated fixture schemas. The following activation command retains its original read-only history check and rollback behavior. The previous application remains compatible with these additive tables if code rollback is required.
 
 ## Release flow
 
 `Nalka Release Gate` runs the existing checks, then builds a standalone Node.js 22/Linux artifact. The extracted archive must pass readiness, static-asset, authenticated event/invite, privacy and anonymous-draft smoke tests against an isolated CI database. Production runtime secrets are never needed by those jobs.
 
-On `main`, after both jobs succeed and deployment is enabled, GitHub uploads that archive over pinned-host-key SSH. The VPS verifies its checksum, runtime configuration and exact migration history, then starts a bounded preview on `127.0.0.1:3001`. Only after preview readiness does it atomically change `current` and restart `nalka.service`. It checks the exact release SHA, database connectivity, login page and a static asset on both localhost and `https://nalka.fr`. Failure restores the previous symlink and restarts the previous app. The restart causes a brief interruption; this is not a zero-downtime deployment.
+On `main`, after both jobs succeed and deployment is enabled, GitHub uploads that archive over pinned-host-key SSH. The VPS verifies its checksum, runtime configuration and exact migration history, then atomically changes `current` and restarts `nalka.service`. systemd stops the running app before starting the new one, so the VPS never runs two Nalka instances side by side. It checks the exact release SHA, database connectivity, login page and a static asset on both localhost and `https://nalka.fr`. Failure restores the previous symlink and restarts the previous app. The restart causes a brief interruption; this is not a zero-downtime deployment. A release that starts but fails its checks stays live until they give up (about 40 seconds when the app refuses connections, longer when it hangs), then the previous one is restored. CI has already run the same archive against a real database, which is what makes this trade-off acceptable on a small VPS.
 
-The preview is limited to 512 MiB RAM, 128 MiB swap and 25% of one CPU. The live service keeps the recovery limits: 768 MiB RAM, 128 MiB swap and 50% of one CPU. There is no package install or build on the VPS. Neither smoke tests nor the deploy script send production test emails or create production test users.
+The live service keeps the recovery limits: 768 MiB RAM, 128 MiB swap and 50% of one CPU. There is no package install or build on the VPS. Neither smoke tests nor the deploy script send production test emails or create production test users.
 
 ## One-time VPS setup
 
@@ -74,7 +74,7 @@ Run these steps through the existing trusted SSH session as `deploy`. The fixed 
    bash "$nalka_setup_dir/setup-server.sh"
    ```
 
-   This installs a late systemd drop-in, a bounded preview service and a root-owned helper with narrowly scoped sudo access. The helper permits only resetting Nalka's failed/start-limit state and restarting it, plus starting/stopping a preview whose release ID passes validation. It preserves the existing legacy build as the first rollback target and links both gift/event upload directories to their existing storage. Setup reloads systemd but does not restart the running app. The script refuses to overwrite an existing setup; resolve a partial setup before rerunning it.
+   This installs a late systemd drop-in and a root-owned helper with narrowly scoped sudo access. The helper permits only resetting Nalka's failed/start-limit state and restarting it. It preserves the existing legacy build as the first rollback target and links both gift/event upload directories to their existing storage. Setup reloads systemd but does not restart the running app. The script refuses to overwrite an existing setup; resolve a partial setup before rerunning it.
 
 3. Authorize a dedicated GitHub deployment SSH key for `deploy`, using a `restrict` entry in `/home/deploy/.ssh/authorized_keys`. Store the private key in GitHub's `NALKA_SSH_KEY` secret. An existing deployment key may be reused if its access is appropriate; no key belongs in the repository or chat.
 
@@ -131,4 +131,4 @@ An activation failure exits nonzero even when rollback succeeds. Inspect the fai
 )
 ```
 
-The first rollback target runs the preserved legacy Next.js build, which has no new health endpoint; verify its login page and service state instead. Keep the legacy checkout and upload directories. Release directories and failed-upload archives are retained for inspection: monitor disk space and remove only old, unreferenced release artifacts under `nalka-deploy`, never `current`, `previous`, `shared` or the original upload storage. GitHub artifacts expire after seven days.
+The first rollback target runs the preserved legacy Next.js build, which has no new health endpoint; verify its login page and service state instead. Keep the legacy checkout and upload directories. After each verified deployment, release directories and leftover archives other than the live release and its rollback target are removed. A failed deployment removes nothing, so it can be inspected until the next successful one. If you clean up by hand, never remove `current`, `previous`, `shared` or the original upload storage. GitHub artifacts expire after seven days.
