@@ -7,7 +7,7 @@ import { auth } from "@/auth";
 import { assertEmailDomainAccess } from "@/features/events/email-domain-policy";
 import { ensureGiftListForJoinedMember } from "@/features/gifts/server/lifecycle";
 import { prisma } from "@/lib/prisma";
-import { EventGiftMode, EventModuleKey } from "@prisma/client";
+import { EventGiftMode, EventModuleKey, EventRsvpStatus } from "@prisma/client";
 import { randomBytes } from "crypto";
 
 const TOKEN_WINDOW_MIN = 15;
@@ -120,7 +120,15 @@ export async function createInviteToken(
   };
 }
 
-export async function acceptInvite(code: string) {
+/** La réponse choisie avant la connexion n'est prise en compte qu'à l'arrivée dans l'événement. */
+export async function acceptInvite(code: string, rsvp?: string) {
+  const answer =
+    rsvp === EventRsvpStatus.GOING ||
+    rsvp === EventRsvpStatus.MAYBE ||
+    rsvp === EventRsvpStatus.NOT_GOING
+      ? rsvp
+      : null;
+
   const session = await auth();
   if (!session?.user?.email) {
     throw Object.assign(new Error("Unauthorized"), { status: 401 });
@@ -205,6 +213,7 @@ export async function acceptInvite(code: string) {
           userId: user.id,
           eventId: token.eventId,
           role: "MEMBER",
+          ...(answer ? { rsvpStatus: answer, rsvpRespondedAt: new Date() } : {}),
         },
       });
 

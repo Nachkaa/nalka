@@ -180,11 +180,7 @@ export function SharedBudgetScreen({ initial }: { initial: SharedBudgetView }) {
             <p className="text-muted-foreground mt-1 text-xs">
               {expense.payerId === me ? "Payé par moi" : `Payé par ${name(expense.payerId)}`} ·{" "}
               {dateLabel(expense.createdAt)}
-              {expense.deletedAt
-                ? " · Supprimée"
-                : expense.version > 1
-                  ? " · Modifiée"
-                  : ""}
+              {expense.deletedAt ? " · Supprimée" : expense.version > 1 ? " · Modifiée" : ""}
             </p>
             <details className="mt-2 text-sm">
               <summary className="text-muted-foreground cursor-pointer">
@@ -345,7 +341,7 @@ export function SharedBudgetScreen({ initial }: { initial: SharedBudgetView }) {
         ) : (
           <p className="mt-4 flex items-center gap-2 text-sm">
             <Check className="size-4" aria-hidden="true" />
-            Aucun remboursement à effectuer de ton côté.
+            Aucun remboursement à effectuer de votre côté.
           </p>
         )}
       </section>
@@ -375,7 +371,7 @@ export function SharedBudgetScreen({ initial }: { initial: SharedBudgetView }) {
               />
               <p className="font-medium">Aucune dépense avancée pour le moment</p>
               <p className="text-muted-foreground mt-1 text-sm">
-                Courses, repas, forfaits… Ajoute ce que tu as payé pour toi ou pour le groupe.
+                Courses, repas, forfaits… Ajoutez ce que vous avez payé pour vous ou pour le groupe.
               </p>
             </div>
           )}

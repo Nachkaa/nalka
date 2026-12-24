@@ -23,8 +23,10 @@ const AVAILABLE_MODULES = [
   EventModuleKey.BUDGET,
 ] as const;
 
+/** Occasions où « qui ramène quoi ? » est la première question du groupe. */
+const SHARED_TABLE_THEMES = ["housewarming", "social", "family", "group"] as const;
 const PROFESSIONAL_THEMES = ["social", "family", "sport", "trip"] as const;
-const STRUCTURED_EVENT_THEMES = [...PROFESSIONAL_THEMES, "group"] as const;
+const STRUCTURED_EVENT_THEMES = ["ceremony", "sport", "trip", "group"] as const;
 
 const GIFT_KEYWORDS = [
   "anniversaire",
@@ -152,6 +154,15 @@ export function inferModuleRecommendations(draft: Draft): ModuleRecommendationRe
     );
   }
 
+  if (hasContributionContext || isOneOf(theme, SHARED_TABLE_THEMES)) {
+    pushRecommendation(
+      recommended,
+      EventModuleKey.POTLUCK,
+      "medium",
+      "Chacun voit ce qui manque et dit ce qu’il apporte.",
+    );
+  }
+
   if (isProfessionalTheme) {
     pushRecommendation(
       recommended,
@@ -179,15 +190,6 @@ export function inferModuleRecommendations(draft: Draft): ModuleRecommendationRe
         ? "high"
         : "medium",
       "Recommandé pour trancher une date, un lieu ou une décision d'organisation.",
-    );
-  }
-
-  if (hasContributionContext) {
-    pushRecommendation(
-      recommended,
-      EventModuleKey.POTLUCK,
-      "medium",
-      "Utile si vous devez répartir du matériel, des boissons ou des apports.",
     );
   }
 

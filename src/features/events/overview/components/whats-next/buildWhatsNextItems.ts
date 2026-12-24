@@ -1,25 +1,10 @@
-import { EventGiftMode, EventPollStatus, EventPollType, EventRsvpStatus } from "@prisma/client";
+import { EventGiftMode, EventPollStatus, EventPollType } from "@prisma/client";
 
 import type { WhatsNextInput, WhatsNextItem } from "./types";
-
-const isAdminRole = (role: WhatsNextInput["role"]) => role === "ADMIN" || role === "OWNER";
 
 export function buildWhatsNextItems(input: WhatsNextInput): WhatsNextItem[] {
   const items: WhatsNextItem[] = [];
   const canEdit = input.canEditEvent;
-  const isAdmin = isAdminRole(input.role);
-
-  if (input.rsvpRequired && !isAdmin && input.myRsvpStatus === EventRsvpStatus.PENDING) {
-    items.push({
-      key: "rsvp",
-      order: 0,
-      title: "Répondre à l'invitation",
-      description: "Indique si tu viens pour aider l'organisateur à compter les participants.",
-      status: "todo",
-      statusLabel: "À faire",
-      icon: "rsvp",
-    });
-  }
 
   if (!input.eventDate) {
     items.push({
@@ -27,7 +12,7 @@ export function buildWhatsNextItems(input: WhatsNextInput): WhatsNextItem[] {
       order: 10,
       title: canEdit ? "Fixer la date" : "Date en attente",
       description: canEdit
-        ? "Choisis une date définitive ou lance un sondage si besoin."
+        ? "Touchez la date en haut de la page pour la fixer ou lancer un vote."
         : "L'organisateur doit encore confirmer la date.",
       status: canEdit ? "todo" : "info",
       statusLabel: canEdit ? "À faire" : "En attente",
@@ -42,7 +27,7 @@ export function buildWhatsNextItems(input: WhatsNextInput): WhatsNextItem[] {
       order: 20,
       title: canEdit ? "Définir le lieu" : "Lieu en attente",
       description: canEdit
-        ? "Renseigne un lieu précis ou lance un sondage pour trancher."
+        ? "Touchez le lieu en haut de la page pour le fixer ou lancer un vote."
         : "Le lieu sera partagé dès qu'il sera confirmé.",
       status: canEdit ? "todo" : "info",
       statusLabel: canEdit ? "À faire" : "En attente",
@@ -56,7 +41,7 @@ export function buildWhatsNextItems(input: WhatsNextInput): WhatsNextItem[] {
       key: "description",
       order: 30,
       title: "Ajouter quelques détails",
-      description: "Explique l'ambiance, le plan ou les infos utiles pour les invités.",
+      description: "Code d'entrée, étage, parking : ce que vos invités vont vous demander.",
       status: "todo",
       statusLabel: "Conseillé",
       icon: "description",
@@ -78,8 +63,8 @@ export function buildWhatsNextItems(input: WhatsNextInput): WhatsNextItem[] {
         order: 40,
         title: canEdit ? "Suivre le sondage de date" : "Voter pour la date",
         description: canEdit
-          ? "Consulte les réponses pour pouvoir fixer la meilleure date."
-          : "Donne tes disponibilités pour aider à choisir.",
+          ? "Regardez les réponses, puis fixez la meilleure date."
+          : "Indiquez les dates qui vous conviennent.",
         status: "info",
         statusLabel: canEdit ? `${schedulePoll.options.length} options` : "Sondage ouvert",
         icon: "poll",
@@ -94,8 +79,8 @@ export function buildWhatsNextItems(input: WhatsNextInput): WhatsNextItem[] {
         order: 41,
         title: canEdit ? "Suivre le sondage de lieu" : "Voter pour le lieu",
         description: canEdit
-          ? "Compare les propositions avant de confirmer le lieu."
-          : "Choisis l'endroit qui te convient le mieux.",
+          ? "Regardez les réponses, puis confirmez le lieu."
+          : "Choisissez l'endroit qui vous convient.",
         status: "info",
         statusLabel: canEdit ? `${locationPoll.options.length} options` : "Sondage ouvert",
         icon: "poll",
@@ -111,8 +96,8 @@ export function buildWhatsNextItems(input: WhatsNextInput): WhatsNextItem[] {
       items.push({
         key: "gifts",
         order: 50,
-        title: "Compléter ta liste cadeaux",
-        description: "Ajoute quelques idées pour aider les autres à choisir sans se tromper.",
+        title: "Compléter votre liste cadeaux",
+        description: "Quelques idées suffisent pour aider les autres à choisir.",
         status: "todo",
         statusLabel: "Liste vide",
         icon: "gifts",
@@ -122,32 +107,37 @@ export function buildWhatsNextItems(input: WhatsNextInput): WhatsNextItem[] {
   }
 
   if (input.modules.potluck) {
-    const myClaims = input.potluckStats?.myClaims ?? 0;
-    if (myClaims === 0) {
+    const { totalItems, myClaims, unclaimed } = input.potluckStats ?? {
+      totalItems: 0,
+      myClaims: 0,
+      unclaimed: 0,
+    };
+    if (canEdit && totalItems === 0) {
       items.push({
         key: "potluck",
         order: 60,
-        title: "Choisir quoi apporter",
-        description: "Réserve un plat, une boisson ou du matériel pour éviter les doublons.",
+        title: "Lister ce qu'il faut apporter",
+        description: "Boissons, dessert, chaises : vos invités se répartissent la liste.",
+        status: "todo",
+        statusLabel: "À faire",
+        icon: "potluck",
+        targetTab: "potluck",
+      });
+    } else if (myClaims === 0 && (totalItems === 0 || unclaimed > 0)) {
+      items.push({
+        key: "potluck",
+        order: 60,
+        title: "Dire ce que vous apportez",
+        description:
+          unclaimed > 0
+            ? `Il manque encore ${unclaimed} chose${unclaimed > 1 ? "s" : ""} sur la liste.`
+            : "Proposez quelque chose, les autres verront ce qui est déjà pris.",
         status: "todo",
         statusLabel: "À choisir",
         icon: "potluck",
         targetTab: "potluck",
       });
     }
-  }
-
-  if (input.modules.expenses) {
-    items.push({
-      key: "expenses",
-      order: 70,
-      title: "Suivre le budget",
-      description: "Ajoute une dépense et retrouve les remboursements entre participants.",
-      status: "info",
-      statusLabel: "Budget",
-      icon: "expenses",
-      targetTab: "budget",
-    });
   }
 
   return items.sort((a, b) => a.order - b.order);

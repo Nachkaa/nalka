@@ -49,9 +49,9 @@ export function EventDescriptionSection({
 
   if (isEditing) {
     return (
-      <section className="space-y-3 pb-8">
+      <section className="space-y-3">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-foreground text-base font-medium">À propos de l&apos;événement</h2>
+          <h2 className="text-foreground text-lg font-semibold">Infos pratiques</h2>
         </div>
 
         <Textarea
@@ -105,24 +105,29 @@ export function EventDescriptionSection({
   }
 
   return (
-    <section className="space-y-3 pb-8">
+    <section className="space-y-3">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-2">
-          <h2 className="text-foreground text-base font-medium">À propos de l&apos;événement</h2>
+          <h2 className="text-foreground text-lg font-semibold">Infos pratiques</h2>
 
           {description ? (
-            <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="text-muted-foreground leading-relaxed break-words whitespace-pre-wrap">
               {description}
             </p>
           ) : (
-            <p className="text-muted-foreground/70 text-sm italic">
-              Aucune description pour le moment
+            <p className="text-muted-foreground text-sm">
+              Code d&apos;entrée, étage, parking… Ajoutez ce que vos invités vont vous demander.
             </p>
           )}
         </div>
 
         {canEdit ? (
-          <Button variant="ghost" size="sm" onClick={() => setIsEditing(true)} className="shrink-0">
+          <Button
+            variant="ghost"
+            onClick={() => setIsEditing(true)}
+            aria-label="Modifier les infos pratiques"
+            className="h-11 shrink-0"
+          >
             <Pencil className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">Modifier</span>
           </Button>

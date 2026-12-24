@@ -66,7 +66,7 @@ export function PollCard({
   const empty = poll.options.length === 0;
   const isSchedule = poll.type === EventPollType.SCHEDULE;
 
-  const emptyTitle = isSchedule ? "Ajoute des dates" : "Ajoute des options";
+  const emptyTitle = isSchedule ? "Ajoutez des dates" : "Ajoutez des options";
   const emptyHint = (() => {
     if (!isSchedule) {
       return "Ex: restaurants, villes, adresses… pour que les gens puissent voter.";

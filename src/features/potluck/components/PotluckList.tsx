@@ -9,7 +9,6 @@ import { PotluckItem } from "./PotluckItem";
 type PotluckListProps = {
   items: PotluckItemType[];
   currentUserId?: string;
-  totalMembers: number;
   canContribute: boolean;
   editMode: boolean;
   canManage: boolean;
@@ -22,7 +21,6 @@ type PotluckListProps = {
 export function PotluckList({
   items,
   currentUserId,
-  totalMembers,
   canContribute,
   editMode,
   canManage,
@@ -35,22 +33,16 @@ export function PotluckList({
     ...category,
     items: items
       .filter((item) => item.category === category.value)
-      .sort((left, right) => {
-        const countLeft = left.bringers.length;
-        const countRight = right.bringers.length;
-        if (countRight !== countLeft) {
-          return countRight - countLeft;
-        }
-        return left.label.localeCompare(right.label);
-      }),
+      // Ordre fixe : une ligne ne doit pas bouger sous le doigt quand quelqu'un la prend.
+      .sort((left, right) => left.label.localeCompare(right.label, "fr")),
   })).filter((category) => category.items.length > 0);
 
   return (
     <div className="space-y-6">
       {itemsByCategory.map(({ value, label, Icon, items: categoryItems }) => (
         <div key={value} className="space-y-3">
-          <div className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
-            <Icon className="h-4 w-4" />
+          <div className="flex items-center gap-2 font-medium">
+            <Icon className="text-primary size-5" aria-hidden="true" />
             <span>{label}</span>
           </div>
 
@@ -76,7 +68,6 @@ export function PotluckList({
                   <PotluckItem
                     item={item}
                     currentUserId={currentUserId}
-                    totalMembers={totalMembers}
                     canContribute={canContribute}
                     canEdit={canManage || item.createdById === currentUserId}
                     canDelete={

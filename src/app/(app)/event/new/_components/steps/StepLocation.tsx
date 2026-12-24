@@ -31,8 +31,6 @@ type Props = {
     location?: string;
     pollLocations?: string[];
   }) => void;
-  onNext?: () => void;
-  autoAdvance?: boolean;
 };
 
 type Suggestion = {
@@ -58,6 +56,11 @@ const BY_THEME: Record<ThemeValue, Suggestion[]> = {
     { value: "Au restaurant", label: "Au restaurant", icon: Utensils },
     { value: "En ligne", label: "En ligne", icon: Globe },
   ],
+  housewarming: [],
+  ceremony: [
+    { value: "À la mairie", label: "À la mairie", icon: Landmark },
+    ...SHARED_SUGGESTIONS.filter(({ value }) => value !== "En ligne"),
+  ],
   social: SHARED_SUGGESTIONS,
   family: SHARED_SUGGESTIONS,
   sport: [
@@ -78,15 +81,7 @@ function normalize(s: string) {
   return s.replace(/\s+/g, " ").trim();
 }
 
-export function StepLocation({
-  mode,
-  location,
-  pollLocations,
-  theme = "custom",
-  onChange,
-  onNext,
-  autoAdvance = false,
-}: Props) {
+export function StepLocation({ mode, location, pollLocations, theme = "custom", onChange }: Props) {
   const [adding, setAdding] = useState(false);
   const suggestions = BY_THEME[theme];
 
@@ -114,8 +109,6 @@ export function StepLocation({
 
     const next = Array.from(new Set([...pollLocations, clean])).slice(0, 5);
     onChange({ pollLocations: next });
-
-    if (autoAdvance && next.length >= 2) onNext?.();
   }
 
   function removePollLocation(v: string) {
@@ -129,7 +122,6 @@ export function StepLocation({
     }
 
     onChange({ location: v });
-    if (autoAdvance) onNext?.();
   }
 
   return (
@@ -167,10 +159,16 @@ export function StepLocation({
             id="location"
             value={location}
             onChange={(e) => onChange({ location: e.target.value })}
-            placeholder="Ex. À la maison, au restaurant, au chalet…"
+            placeholder="Ex. 12 rue des Lilas, 59000 Lille"
+            maxLength={120}
+            autoComplete="street-address"
+            className="h-12 text-base"
           />
+          <p className="text-muted-foreground text-sm">
+            Avec l’adresse complète, vos invités ouvrent l’itinéraire en un geste.
+          </p>
 
-          <div className="space-y-2">
+          <div className={suggestions.length > 0 ? "space-y-2" : "hidden"}>
             <div className="text-muted-foreground text-xs">Suggestions</div>
             <div className="flex flex-wrap gap-2">
               {suggestions.map((s) => {

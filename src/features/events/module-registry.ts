@@ -50,8 +50,8 @@ export const EVENT_MODULE_REGISTRY: readonly EventModuleDefinition[] = [
   {
     key: EventModuleKey.POLLS,
     navigationKey: "polls",
-    label: "Décisions",
-    description: "Sondages et arbitrages",
+    label: "Sondages",
+    description: "Choisir une date ou un lieu ensemble",
     routeSlug: "polls",
     position: 2,
     organizerOnly: false,
@@ -72,8 +72,8 @@ export const EVENT_MODULE_REGISTRY: readonly EventModuleDefinition[] = [
   {
     key: EventModuleKey.POTLUCK,
     navigationKey: "potluck",
-    label: "Contributions",
-    description: "Matériel et apports",
+    label: "Qui ramène quoi",
+    description: "Ce qui manque et qui s’en occupe",
     routeSlug: "potluck",
     position: 4,
     organizerOnly: false,
@@ -84,7 +84,7 @@ export const EVENT_MODULE_REGISTRY: readonly EventModuleDefinition[] = [
     key: EventModuleKey.GIFTS,
     navigationKey: "gifts",
     label: "Cadeaux",
-    description: "Listes et idées contextuelles",
+    description: "Listes d’envies et réservations discrètes",
     routeSlug: "gifts",
     position: 5,
     organizerOnly: false,
@@ -95,7 +95,7 @@ export const EVENT_MODULE_REGISTRY: readonly EventModuleDefinition[] = [
     key: EventModuleKey.SECRET_SANTA,
     navigationKey: "secret-santa",
     label: "Secret Santa",
-    description: "Rituel interne avec tirage privé",
+    description: "Tirage au sort, résultat en privé",
     routeSlug: "secret-santa",
     position: 6,
     organizerOnly: false,
@@ -149,9 +149,7 @@ export function getEventModuleNavigationKeys() {
 }
 
 export function listModuleManagerDefinitions() {
-  return EVENT_MODULE_REGISTRY.filter(
-    (definition) => definition.managerAvailability !== "hidden",
-  );
+  return EVENT_MODULE_REGISTRY.filter((definition) => definition.managerAvailability !== "hidden");
 }
 
 export function buildEventModuleSeeds(

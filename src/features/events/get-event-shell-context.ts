@@ -304,16 +304,19 @@ export async function getEventRouteContext(args: {
     includeScreenData: activeModule === "gifts" && enabledKeys.includes("gifts"),
   });
 
-  let potluckStats: { totalItems: number; myClaims: number } | null = null;
+  let potluckStats: { totalItems: number; myClaims: number; unclaimed: number } | null = null;
   if (frame.hasPotluck) {
-    const [totalItems, myClaims] = await Promise.all([
+    const [totalItems, myClaims, unclaimed] = await Promise.all([
       prisma.eventBringItem.count({ where: { eventId: frame.event.id } }),
       prisma.eventBringParticipation.count({
         where: { userId: frame.meId, item: { eventId: frame.event.id } },
       }),
+      prisma.eventBringItem.count({
+        where: { eventId: frame.event.id, bringers: { none: {} } },
+      }),
     ]);
 
-    potluckStats = { totalItems, myClaims };
+    potluckStats = { totalItems, myClaims, unclaimed };
   }
 
   let timelineMoments: ProgrammeLiveMoment[] = [];

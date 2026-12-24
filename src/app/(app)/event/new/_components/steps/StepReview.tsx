@@ -1,8 +1,8 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatEventDateTime } from "@/lib/dates/format-date";
+import { Card, CardContent } from "@/components/ui/card";
+import { capitalizeFirst, formatEventDateLong } from "@/lib/dates/format-date";
 import { EventEmailDomainFields } from "@/features/events/components/EventEmailDomainFields";
 import { Calendar, Gift, MapPin, PackagePlus } from "lucide-react";
 import type { Draft } from "../EventCreateStepper";
@@ -18,18 +18,6 @@ function giftLabel(mode: Draft["giftMode"]) {
     default:
       return null;
   }
-}
-
-function formatFrenchDate(iso?: string | null) {
-  if (!iso) return null;
-  const d = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return iso;
-
-  return new Intl.DateTimeFormat("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(d);
 }
 
 function StackedRow({
@@ -68,9 +56,7 @@ export function StepReview({
   const scheduleTime = draft.scheduleTime?.trim();
   const exactDate =
     draft.scheduleMode === "EXACT"
-      ? formatEventDateTime(draft.scheduleDate, scheduleTime) ||
-        formatFrenchDate(draft.scheduleDate) ||
-        "Date à préciser"
+      ? capitalizeFirst(formatEventDateLong(draft.scheduleDate, scheduleTime)) || "Date à préciser"
       : null;
 
   let scheduleValue =
@@ -97,7 +83,7 @@ export function StepReview({
   const modules: string[] = [];
   if (draft.timelineEnabled) modules.push("Programme");
   if (draft.budgetEnabled) modules.push("Budget");
-  if (draft.bringEnabled) modules.push("Contributions");
+  if (draft.bringEnabled) modules.push("Qui ramène quoi");
   if (giftsValue) modules.push("Cadeaux");
   if (draft.secretSantaEnabled) modules.push("Secret Santa");
 
@@ -131,7 +117,7 @@ export function StepReview({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <div className="text-muted-foreground flex items-center gap-2 text-sm">
                 <PackagePlus className="h-4 w-4" />
-                <span>Modules activés</span>
+                <span>Options</span>
               </div>
               {modules.map((m) => (
                 <Badge key={m} variant="secondary">
@@ -155,26 +141,19 @@ export function StepReview({
         />
       ) : null}
 
-      <EventEmailDomainFields
-        enabled={draft.restrictEmailDomains}
-        domains={draft.allowedEmailDomains}
-        onChange={onAccessChange}
-        disabled={disabled}
-      />
-
-      <Card>
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-base">Après création</CardTitle>
-          <CardDescription>
-            Vous pourrez inviter les participants et compléter les détails.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-muted-foreground space-y-2 text-sm">
-          <div>- Partager un lien</div>
-          <div>- Inviter par e-mail</div>
-          <div>- Ajuster les options de l&apos;événement</div>
-        </CardContent>
-      </Card>
+      <details open={draft.restrictEmailDomains} className="rounded-xl border px-4">
+        <summary className="flex min-h-12 cursor-pointer items-center text-sm font-medium">
+          Entreprise ou association : limiter l’accès
+        </summary>
+        <div className="pb-4">
+          <EventEmailDomainFields
+            enabled={draft.restrictEmailDomains}
+            domains={draft.allowedEmailDomains}
+            onChange={onAccessChange}
+            disabled={disabled}
+          />
+        </div>
+      </details>
     </div>
   );
 }

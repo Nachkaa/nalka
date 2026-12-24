@@ -55,15 +55,15 @@ export function AskNameDialog() {
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Ton prénom ?</DialogTitle>
-          <DialogDescription>C’est plus sympa que ton e-mail.</DialogDescription>
+          <DialogTitle>Votre prénom ?</DialogTitle>
+          <DialogDescription>Pour que les autres invités vous reconnaissent.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <Input
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Ton prénom"
+            placeholder="Votre prénom"
             autoFocus
           />
 

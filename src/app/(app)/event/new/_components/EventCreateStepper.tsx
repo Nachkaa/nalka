@@ -3,6 +3,7 @@
 import { createEvent } from "@/app/(app)/event/actions";
 import { Button } from "@/components/ui/button";
 import { EventDetailsSchema } from "@/domain/events";
+import { getEventCreationDestination } from "@/features/events/event-draft-navigation";
 import { saveAnonymousEventDraft } from "@/features/events/event-draft-actions";
 import {
   EventModuleKey,
@@ -131,11 +132,27 @@ export function EventCreateStepper({
     [moduleRecommendations],
   );
 
+  // Un bouton grisé doit dire pourquoi, et comment avancer quand on n'a pas encore décidé.
+  const stepHint = useMemo(() => {
+    if (step === 2) {
+      if (draft.scheduleMode === "EXACT" && !draft.scheduleDate)
+        return "Choisissez une date, ou « À définir » si elle n’est pas fixée.";
+      if (draft.scheduleMode === "POLL" && draft.pollDates.length < 2)
+        return "Ajoutez au moins deux dates pour lancer le vote.";
+    }
+    if (step === 3) {
+      if (draft.locationMode === "EXACT" && !draft.location.trim())
+        return "Indiquez un lieu, ou « À définir » s’il n’est pas fixé.";
+      if (draft.locationMode === "POLL" && draft.pollLocations.length < 2)
+        return "Ajoutez au moins deux lieux pour lancer le vote.";
+    }
+    return "";
+  }, [step, draft]);
+
   const canNext = useMemo(() => {
     if (step === 1) return EventDetailsSchema.safeParse(draft).success;
-    if (step === 2 && draft.scheduleMode === "EXACT") return !!draft.scheduleDate;
-    return true;
-  }, [step, draft]);
+    return !stepHint;
+  }, [step, draft, stepHint]);
 
   function next() {
     if (!canNext) return;
@@ -212,7 +229,7 @@ export function EventCreateStepper({
       try {
         if (isAuthenticated) {
           const { slug } = await createEvent(formData);
-          router.push(`/event/${slug}`);
+          router.push(getEventCreationDestination(slug, false));
           return;
         }
 
@@ -248,7 +265,13 @@ export function EventCreateStepper({
             <StepType
               christmasSeason={christmasSeason}
               value={draft.theme}
-              onChange={(theme) => setDraft((current) => ({ ...current, theme }))}
+              onChange={(theme) =>
+                setDraft((current) => ({
+                  ...current,
+                  theme,
+                  bringEnabled: theme === "housewarming" ? true : current.bringEnabled,
+                }))
+              }
               onNext={next}
               autoAdvance
             />
@@ -258,8 +281,6 @@ export function EventCreateStepper({
             <StepTitle
               draft={draft}
               onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
-              onNext={next}
-              autoAdvance={false}
             />
           )}
 
@@ -270,8 +291,6 @@ export function EventCreateStepper({
               pollDates={draft.pollDates}
               time={draft.scheduleTime}
               onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
-              onNext={next}
-              autoAdvance={draft.scheduleMode === "EXACT"}
             />
           )}
 
@@ -283,8 +302,6 @@ export function EventCreateStepper({
               theme={draft.theme}
               displayName={displayName}
               onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
-              onNext={next}
-              autoAdvance={false}
             />
           )}
 
@@ -355,18 +372,32 @@ export function EventCreateStepper({
         </p>
       ) : null}
 
+      {stepHint ? <p className="text-muted-foreground text-sm">{stepHint}</p> : null}
+
       <div className="flex items-center justify-between gap-2 pt-2">
-        <Button type="button" variant="secondary" onClick={back} disabled={step === 0 || isPending}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-12 px-5"
+          onClick={back}
+          disabled={step === 0 || isPending}
+        >
           Retour
         </Button>
 
         {step < STEPS.length - 1 ? (
-          <Button type="button" onClick={next} disabled={!canNext || isPending}>
+          <Button
+            type="button"
+            className="h-12 px-6 text-base"
+            onClick={next}
+            disabled={!canNext || isPending}
+          >
             Continuer
           </Button>
         ) : (
           <Button
             type="button"
+            className="h-12 px-6 text-base"
             onClick={submit}
             disabled={
               isPending ||
@@ -375,7 +406,7 @@ export function EventCreateStepper({
             }
           >
             {isPending
-              ? "Enregistrement..."
+              ? "Enregistrement…"
               : isAuthenticated
                 ? "Créer l'événement"
                 : "Enregistrer mon événement"}

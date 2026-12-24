@@ -33,11 +33,7 @@ type Props = {
   initialLocation?: string | null;
 };
 
-export function LocationSetupDialog({
-  open,
-  onOpenChange,  slug,
-  initialLocation,
-}: Props) {
+export function LocationSetupDialog({ open, onOpenChange, slug, initialLocation }: Props) {
   const [value, setValue] = useState(initialLocation ?? "");
   const [pending, start] = useTransition();
   const [confirmReopenOpen, setConfirmReopenOpen] = useState(false);
@@ -64,9 +60,7 @@ export function LocationSetupDialog({
               <MapPin className="h-4 w-4" />
               Définir le lieu
             </DialogTitle>
-            <DialogDescription>
-              Soit tu fixes un lieu, soit tu lances un sondage. Simple.
-            </DialogDescription>
+            <DialogDescription>Fixez le lieu, ou proposez-en plusieurs au vote.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
@@ -76,7 +70,7 @@ export function LocationSetupDialog({
                 <Input
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
-                  placeholder="Ex: Chez Juliette / Restaurant X / En ligne..."
+                  placeholder="Ex. 12 rue des Lilas, 59000 Lille"
                   autoFocus
                 />
                 <Button
@@ -124,7 +118,7 @@ export function LocationSetupDialog({
           <AlertDialogHeader>
             <AlertDialogTitle>Relancer un sondage de lieu ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Un lieu est déjà défini. Tu peux relancer un vote si tu veux le remettre en discussion.
+              Un lieu est déjà défini. Vous pouvez relancer un vote pour le remettre en discussion.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -138,4 +132,3 @@ export function LocationSetupDialog({
     </>
   );
 }
-

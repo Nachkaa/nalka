@@ -7,6 +7,8 @@ const byTheme: Record<NonNullable<Draft["theme"]>, string[]> = {
     "Noël en famille",
     "Repas de Noël",
   ],
+  housewarming: ["Notre crémaillère", "Pendaison de crémaillère", "Apéro dans le nouvel appart"],
+  ceremony: ["Notre mariage", "Baptême", "Fiançailles", "Brunch du lendemain"],
   social: ["Anniversaire entre amis", "Dîner entre amis", "Pot de départ", "Soirée jeux"],
   family: ["Repas de famille", "Anniversaire en famille", "Cousinade", "Retrouvailles en famille"],
   sport: ["Randonnée entre amis", "Sortie à vélo", "Tournoi du week-end", "Journée en plein air"],

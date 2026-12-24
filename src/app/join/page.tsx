@@ -4,18 +4,66 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { acceptInvite } from "@/features/events/actions/invite";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Metadata } from "next";
+import { CalendarDays, MapPin, Users } from "lucide-react";
 import { InlineMagicLink } from "@/features/auth/inline-magic-link";
 import { getAuthEntryUrl } from "@/features/auth/routes";
 import { EventEmailDomainError } from "@/features/events/email-domain-policy";
-import { getInviteEmailDomainPreview } from "@/features/events/server/invite-preview";
+import { getInvitePreview } from "@/features/events/server/invite-preview";
+import { InvitationForm } from "@/features/events/components/InvitationForm";
 import { JoinWithAnotherEmail } from "@/features/events/components/JoinWithAnotherEmail";
+import { getDirectionsUrl } from "@/features/events/share";
+import { capitalizeFirst, formatEventDateLong } from "@/lib/dates/format-date";
+import { noIndexMetadata } from "@/lib/seo";
 
-type Search = { code?: string };
+type Search = { code?: string; rsvp?: string };
+
+const JOIN_ERRORS: Record<string, string> = {
+  "Invalid link": "Ce lien d’invitation n’existe pas ou a été mal copié.",
+  "Link expired": "Ce lien d’invitation a expiré.",
+  "Link already used": "Toutes les places prévues par ce lien ont été prises.",
+  "Event is full": "L’événement a atteint son nombre maximal de participants.",
+};
+
+/** L'aperçu affiché par WhatsApp : l'invitation, pas une publicité pour Nalka. */
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Search>;
+}): Promise<Metadata> {
+  const { code } = await searchParams;
+  const event = code ? (await getInvitePreview(code))?.event : null;
+  if (!event) return { ...noIndexMetadata, title: "Invitation" };
+
+  const when = formatEventDateLong(event.eventOn, event.eventTime);
+  const description = [
+    when ? `${capitalizeFirst(when)}.` : null,
+    event.hostName ? `${event.hostName} vous invite.` : null,
+    "Dites si vous venez.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const images = ["/images/homepage/welcome-home.webp"];
+  return {
+    ...noIndexMetadata,
+    title: event.title,
+    description,
+    openGraph: {
+      type: "website",
+      locale: "fr_FR",
+      siteName: "Nalka",
+      title: event.title,
+      description,
+      images,
+    },
+    twitter: { card: "summary_large_image", title: event.title, description, images },
+  };
+}
 
 function getErrorMessage(e: unknown) {
   if (e && typeof e === "object" && "message" in e) {
     const m = (e as { message?: unknown }).message;
-    if (typeof m === "string" && m !== "NEXT_REDIRECT") return m;
+    if (typeof m === "string" && m !== "NEXT_REDIRECT" && JOIN_ERRORS[m]) return JOIN_ERRORS[m];
   }
   return "Impossible de rejoindre l’événement";
 }
@@ -27,14 +75,14 @@ function isNextRedirect(e: unknown) {
 }
 
 export default async function JoinPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { code } = await searchParams;
+  const { code, rsvp } = await searchParams;
   if (!code) redirect("/");
 
   const session = await auth();
 
   if (!session?.user?.email) {
     const from = `/join?code=${encodeURIComponent(code)}`;
-    const preview = await getInviteEmailDomainPreview(code);
+    const preview = await getInvitePreview(code);
     if (!preview) {
       return (
         <section className="container mx-auto max-w-md px-4 py-10">
@@ -49,6 +97,67 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
               </p>
             </CardContent>
           </Card>
+        </section>
+      );
+    }
+    if (preview.event) {
+      const { event } = preview;
+      const when = formatEventDateLong(event.eventOn, event.eventTime);
+      const directionsUrl = getDirectionsUrl(event.location);
+      return (
+        <section className="mx-auto max-w-lg px-4 py-6 sm:py-10">
+          <div className="space-y-2">
+            <p className="text-muted-foreground">
+              {event.hostName ? `${event.hostName} vous invite` : "Vous êtes invités"}
+            </p>
+            <h1 className="text-3xl leading-tight font-semibold text-balance break-words">
+              {event.title}
+            </h1>
+          </div>
+
+          <ul className="mt-5 space-y-3">
+            <li className="flex gap-3">
+              <CalendarDays className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              <span className="font-medium">
+                {when ? capitalizeFirst(when) : "Date à définir ensemble"}
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 font-medium break-words">
+                {event.location ?? "Lieu à définir"}
+                {directionsUrl ? (
+                  <a
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary ml-2 text-sm whitespace-nowrap underline underline-offset-4"
+                  >
+                    Itinéraire
+                  </a>
+                ) : null}
+              </span>
+            </li>
+            {event.goingCount > 1 ? (
+              <li className="flex gap-3">
+                <Users className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                <span>{event.goingCount} personnes viennent déjà</span>
+              </li>
+            ) : null}
+          </ul>
+
+          {event.description ? (
+            <p className="text-muted-foreground mt-5 leading-relaxed break-words whitespace-pre-wrap">
+              {event.description}
+            </p>
+          ) : null}
+
+          <div className="bg-card mt-6 rounded-2xl border p-5 shadow-sm">
+            <InvitationForm
+              code={code}
+              googleEnabled={Boolean(process.env.AUTH_GOOGLE_ID ?? process.env.GOOGLE_CLIENT_ID)}
+            />
+          </div>
         </section>
       );
     }
@@ -88,12 +197,12 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
   }
 
   try {
-    const res = await acceptInvite(code);
+    const res = await acceptInvite(code, rsvp);
     redirect(`/event/${res.slug}`);
   } catch (e: unknown) {
     if (isNextRedirect(e)) throw e;
 
-    const msg = getErrorMessage(e);
+    const msg = e instanceof EventEmailDomainError ? e.message : getErrorMessage(e);
     if (e instanceof EventEmailDomainError) {
       return (
         <section className="container mx-auto max-w-md px-4 py-10">
@@ -120,27 +229,19 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
     }
 
     return (
-      <section className="container mx-auto max-w-md py-10">
+      <section className="container mx-auto max-w-md px-4 py-10">
         <Card>
           <CardHeader>
-            <CardTitle>Invitation invalide</CardTitle>
+            <CardTitle>Impossible d’entrer avec ce lien</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-destructive text-sm">{msg}</p>
-            <div className="flex gap-2">
-              <Link
-                href="/"
-                className="inline-flex h-9 items-center justify-center rounded-md border px-3 text-sm"
-              >
-                Accueil
-              </Link>
-              <Link
-                href={`/join?code=${encodeURIComponent(code)}`}
-                className="bg-primary text-primary-foreground inline-flex h-9 items-center justify-center rounded-md px-3 text-sm"
-              >
-                Réessayer
-              </Link>
-            </div>
+            <p className="text-sm">{msg} Demandez un nouveau lien à l’organisateur.</p>
+            <Link
+              href="/event"
+              className="bg-primary text-primary-foreground inline-flex h-11 items-center justify-center rounded-md px-4 text-sm font-medium"
+            >
+              Voir mes événements
+            </Link>
           </CardContent>
         </Card>
       </section>

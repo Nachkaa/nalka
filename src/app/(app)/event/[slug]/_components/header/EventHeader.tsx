@@ -1,9 +1,11 @@
-﻿// src/app/(app)/event/[slug]/_components/header/EventHeader.tsx
+// src/app/(app)/event/[slug]/_components/header/EventHeader.tsx
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { EventPollVM } from "@/features/polls/types";
-import { formatEventDateTime } from "@/lib/dates/format-date";
+import { getDirectionsUrl } from "@/features/events/share";
+import { capitalizeFirst, formatEventDateLong } from "@/lib/dates/format-date";
 import type {
   EventGiftMode,
   EventLocationMode,
@@ -11,10 +13,9 @@ import type {
   EventRsvpStatus,
   EventScheduleMode,
 } from "@prisma/client";
-import { ArrowLeft, Calendar, MapPin } from "lucide-react";
+import { ArrowLeft, Calendar, CalendarPlus, MapPin, Navigation } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { AddParticipantLauncher } from "../participants/AddParticipantLauncher";
+import { useState, type ReactNode } from "react";
 import { DateSetupEntryPoint } from "./DateSetupEntryPoint";
 import { EventHeaderActions } from "./EventHeaderActions";
 import { LocationSetupEntryPoint } from "./LocationSetupEntryPoint";
@@ -80,6 +81,58 @@ type Props = {
   rsvpSummary: RsvpSummary;
 };
 
+const factLinkClass =
+  "text-primary hover:bg-primary/5 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium no-underline";
+
+function HeaderFact({
+  icon,
+  value,
+  placeholder,
+  editLabel,
+  onEdit,
+  children,
+}: {
+  icon: ReactNode;
+  value: string | null;
+  placeholder: string;
+  editLabel: string;
+  onEdit?: () => void;
+  children?: ReactNode;
+}) {
+  const content = (
+    <>
+      <span className="shrink-0">{icon}</span>
+      <span className={cn("min-w-0 font-medium break-words", !value && "text-muted-foreground")}>
+        {value || placeholder}
+        {onEdit ? (
+          <span className="text-muted-foreground ml-2 text-sm font-normal underline underline-offset-4">
+            {value ? "Modifier" : "Choisir"}
+          </span>
+        ) : null}
+      </span>
+    </>
+  );
+  const className = "flex min-h-11 min-w-0 flex-1 items-center gap-3 py-1 text-left";
+
+  return (
+    <div className="flex items-center gap-2">
+      {onEdit ? (
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={value ? `${editLabel} : ${value}` : placeholder}
+          className={cn(className, "cursor-pointer")}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className={className}>{content}</div>
+      )}
+      {children}
+    </div>
+  );
+}
+
 export function EventHeader({
   event,
   slug,
@@ -95,14 +148,8 @@ export function EventHeader({
   const [locOpen, setLocOpen] = useState(false);
   const [dateDialogOpen, setDateDialogOpen] = useState(false);
 
-  const hasDate = Boolean(event.eventOn);
-  const hasTime = Boolean(event.eventTime);
-  const hasScheduleInfo = hasDate || hasTime;
-  const hasLocation = Boolean(event.location);
-
-  const dateLabel = formatEventDateTime(event.eventOn, event.eventTime);
-  const locationLabel = event.location ?? "Lieu à définir";
-  const canInvite = canEditEvent;
+  const when = capitalizeFirst(formatEventDateLong(event.eventOn, event.eventTime));
+  const directionsUrl = getDirectionsUrl(event.location);
 
   const summaryContent = (
     <ParticipantsSummary participants={participants} summary={rsvpSummary} compact />
@@ -111,7 +158,7 @@ export function EventHeader({
   const summaryTrigger = (
     <Link
       href={`/event/${slug}/participants`}
-      className="hover:bg-muted/60 flex items-center gap-2 rounded-full px-2 py-1 transition focus-visible:ring-2 focus-visible:ring-(--primary) focus-visible:ring-offset-2 focus-visible:outline-none"
+      className="hover:bg-muted/60 -ml-2 flex min-h-11 items-center gap-2 rounded-full px-2 transition focus-visible:ring-2 focus-visible:ring-(--primary) focus-visible:ring-offset-2 focus-visible:outline-none"
       aria-label="Voir les participants"
     >
       {summaryContent}
@@ -134,80 +181,54 @@ export function EventHeader({
         </Button>
       </div>
 
-      <header className="space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="text-foreground min-w-0 text-2xl leading-tight font-semibold text-pretty sm:text-3xl">
-            {event.title}
-          </h1>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <EventHeaderActions slug={slug} isAdmin={isAdmin} title={event.title} />
-          </div>
+      <header className="space-y-4 pb-1">
+        <h1 className="text-foreground text-2xl leading-tight font-semibold text-balance break-words sm:text-3xl">
+          {event.title}
+        </h1>
+
+        <div className="space-y-1">
+          <HeaderFact
+            icon={<Calendar className="text-primary size-5" aria-hidden="true" />}
+            value={when}
+            placeholder="Date à définir"
+            editLabel="Modifier la date"
+            onEdit={canEditEventMeta ? () => setDateDialogOpen(true) : undefined}
+          >
+            {event.eventOn ? (
+              <a
+                href={`/api/events/${encodeURIComponent(slug)}/calendar`}
+                className={factLinkClass}
+                aria-label="Ajouter à mon agenda"
+              >
+                <CalendarPlus className="size-4" aria-hidden="true" />
+                Agenda
+              </a>
+            ) : null}
+          </HeaderFact>
+          <HeaderFact
+            icon={<MapPin className="text-primary size-5" aria-hidden="true" />}
+            value={event.location}
+            placeholder="Lieu à définir"
+            editLabel="Modifier le lieu"
+            onEdit={canEditEventMeta ? () => setLocOpen(true) : undefined}
+          >
+            {directionsUrl ? (
+              <a href={directionsUrl} target="_blank" rel="noreferrer" className={factLinkClass}>
+                <Navigation className="size-4" aria-hidden="true" />
+                Itinéraire
+              </a>
+            ) : null}
+          </HeaderFact>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {canEditEventMeta ? (
-              <Button
-                type="button"
-                variant="soft"
-                size="sm"
-                className="h-8 rounded-full px-3 text-xs font-semibold"
-                onClick={() => setDateDialogOpen(true)}
-                aria-label={hasScheduleInfo ? "Modifier la date" : "Définir la date"}
-                title={hasScheduleInfo ? dateLabel : "Date à définir"}
-              >
-                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="max-w-[200px] truncate">
-                  {hasScheduleInfo ? dateLabel : "Date à définir"}
-                </span>
-              </Button>
-            ) : (
-              <span
-                className="bg-muted text-foreground inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold"
-                title={hasScheduleInfo ? dateLabel : "Date à définir"}
-              >
-                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="max-w-[200px] truncate">
-                  {hasScheduleInfo ? dateLabel : "Date à définir"}
-                </span>
-              </span>
-            )}
-
-            {canEditEventMeta ? (
-              <Button
-                type="button"
-                variant="soft"
-                size="sm"
-                className="h-8 rounded-full px-3 text-xs font-semibold"
-                onClick={() => setLocOpen(true)}
-                aria-label={hasLocation ? "Modifier le lieu" : "Définir le lieu"}
-                title={hasLocation ? locationLabel : "Lieu à définir"}
-              >
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="max-w-[220px] truncate">{locationLabel}</span>
-              </Button>
-            ) : (
-              <span
-                className="bg-muted text-foreground inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold"
-                title={hasLocation ? locationLabel : "Lieu à définir"}
-              >
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="max-w-[220px] truncate">{locationLabel}</span>
-              </span>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {summaryTrigger}
-            {canInvite ? (
-              <AddParticipantLauncher
-                eventId={event.id}
-                slug={slug}
-                context="header"
-                allowAccountlessParticipants={event.allowAccountlessParticipants}
-              />
-            ) : null}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {summaryTrigger}
+          {isAdmin && canEditEvent ? (
+            <EventHeaderActions
+              event={event}
+              allowAccountlessParticipants={event.allowAccountlessParticipants}
+            />
+          ) : null}
         </div>
       </header>
 

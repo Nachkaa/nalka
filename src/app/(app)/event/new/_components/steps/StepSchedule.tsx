@@ -1,21 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import { DatePickerISO } from "@/components/ui/date-picker";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { EventScheduleMode } from "@prisma/client";
-import { Check, ChevronDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { StepHeading } from "./StepHeading";
 import { formatIsoToFrenchDate } from "@/lib/dates/format-date";
@@ -31,57 +22,19 @@ type Props = {
     scheduleTime?: string;
     pollDates?: string[];
   }) => void;
-  onNext?: () => void;
-  autoAdvance?: boolean;
 };
 
 function fmtPollDate(iso: string) {
   return formatIsoToFrenchDate(iso);
 }
 
-function buildTimes(stepMinutes = 15) {
-  const out: string[] = [];
-  for (let h = 0; h < 24; h++) {
-    for (let m = 0; m < 60; m += stepMinutes) {
-      out.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
-    }
-  }
-  return out;
-}
-
-const TIME_OPTIONS = buildTimes(15);
-const DEFAULT_TIME_ANCHOR = "19:00";
-
-export function StepSchedule({
-  mode,
-  date,
-  time,
-  pollDates,
-  onChange,
-  onNext,
-  autoAdvance = false,
-}: Props) {
-  const [timePickerOpen, setTimePickerOpen] = useState(false);
-  const timeItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
-
-  useEffect(() => {
-    if (!timePickerOpen) return;
-
-    const anchor = time && time.trim() ? time.trim() : DEFAULT_TIME_ANCHOR;
-
-    requestAnimationFrame(() => {
-      const el = timeItemRefs.current[anchor];
-      el?.scrollIntoView({ block: "center" });
-    });
-  }, [timePickerOpen, time]);
-
+export function StepSchedule({ mode, date, time, pollDates, onChange }: Props) {
   const [pollPickerValue, setPollPickerValue] = useState("");
 
   function addPollDate(v: string) {
     if (!v) return;
     const next = Array.from(new Set([...pollDates, v])).sort();
     onChange({ pollDates: next });
-    if (autoAdvance && next.length >= 2) onNext?.();
   }
 
   function removePollDate(v: string) {
@@ -122,11 +75,7 @@ export function StepSchedule({
           <Label htmlFor="date">Choisir une date</Label>
           <DatePickerISO
             value={date}
-            onChange={(iso) => {
-              const v = iso ?? "";
-              onChange({ scheduleDate: v });
-              if (autoAdvance && v) onNext?.();
-            }}
+            onChange={(iso) => onChange({ scheduleDate: iso ?? "" })}
             placeholder="Sélectionner une date"
             disablePast
             autoOpen={false}
@@ -199,55 +148,14 @@ export function StepSchedule({
           <Label htmlFor="scheduleTime">Heure (optionnel)</Label>
 
           <div className="flex items-center gap-2">
-            <Popover open={timePickerOpen} onOpenChange={setTimePickerOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  id="scheduleTime"
-                  type="button"
-                  variant="outline"
-                  className="w-full justify-between"
-                  aria-label="Sélectionner une heure (optionnel)"
-                >
-                  <span className={time ? "" : "text-muted-foreground"}>
-                    {time ? time : "Ajouter une heure"}
-                  </span>
-                  <ChevronDown className="h-4 w-4 opacity-60" aria-hidden />
-                </Button>
-              </PopoverTrigger>
-
-              <PopoverContent className="w-[320px] p-0" align="start">
-                <Command>
-                  <CommandInput placeholder="Rechercher une heure..." />
-                  <CommandList>
-                    <CommandEmpty>Aucun horaire.</CommandEmpty>
-                    <CommandGroup heading="Horaires">
-                      <ScrollArea className="h-64">
-                        {TIME_OPTIONS.map((t) => {
-                          const selected = t === time;
-                          return (
-                            <CommandItem
-                              key={t}
-                              value={t}
-                              onSelect={() => {
-                                onChange({ scheduleTime: t });
-                                setTimePickerOpen(false);
-                              }}
-                              className="flex items-center justify-between"
-                              ref={(node) => {
-                                timeItemRefs.current[t] = node;
-                              }}
-                            >
-                              <span>{t}</span>
-                              {selected ? <Check className="h-4 w-4" aria-hidden /> : null}
-                            </CommandItem>
-                          );
-                        })}
-                      </ScrollArea>
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            {/* Champ natif : la roulette du téléphone, sans liste de 96 horaires à parcourir. */}
+            <Input
+              id="scheduleTime"
+              type="time"
+              value={time}
+              onChange={(event) => onChange({ scheduleTime: event.target.value })}
+              className="h-12 text-base"
+            />
 
             {time ? (
               <Button
@@ -263,7 +171,7 @@ export function StepSchedule({
           </div>
 
           <p className="text-muted-foreground text-xs">
-            Optionnel. Vous pouvez le renseigner même si la date est en sondage ou à définir.
+            Vos invités la verront dans l’invitation et dans leur agenda.
           </p>
         </div>
       </Tabs>

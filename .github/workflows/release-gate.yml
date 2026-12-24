@@ -82,7 +82,7 @@ jobs:
 
       - name: Run event email-domain regression tests
         run: |
-          pnpm exec tsx --test src/features/events/email-domain-policy.test.ts src/features/events/event-dates.test.ts src/features/events/event-create.test.ts
+          pnpm exec tsx --test src/features/events/email-domain-policy.test.ts src/features/events/event-dates.test.ts src/features/events/event-create.test.ts src/features/events/invitation.test.ts
           node --test src/features/events/actions/email-domain-access.test.mjs
 
       - name: Run Secret Santa redraw regression tests
@@ -138,6 +138,7 @@ jobs:
         run: |
           pnpm exec tsx scripts/ci/critical-smoke.ts
           pnpm exec tsx scripts/ci/anonymous-event-draft-smoke.ts
+          pnpm exec tsx scripts/ci/invitation-smoke.ts
           pnpm exec tsx scripts/ci/event-email-domain-smoke.ts
           NALKA_TEST_DATABASE=1 pnpm exec tsx scripts/ci/shared-budget-smoke.ts
 
@@ -227,6 +228,7 @@ jobs:
           node scripts/deploy/health-check.mjs http://127.0.0.1:3000 "$GITHUB_SHA"
           pnpm exec tsx scripts/ci/critical-smoke.ts
           pnpm exec tsx scripts/ci/anonymous-event-draft-smoke.ts
+          pnpm exec tsx scripts/ci/invitation-smoke.ts
           pnpm exec tsx scripts/ci/event-email-domain-smoke.ts
           NALKA_TEST_DATABASE=1 pnpm exec tsx scripts/ci/shared-budget-smoke.ts
       - name: Show release log on failure

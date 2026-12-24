@@ -60,6 +60,7 @@ export type WhatsNextInput = {
   potluckStats?: {
     totalItems: number;
     myClaims: number;
+    unclaimed: number;
   };
 };
 

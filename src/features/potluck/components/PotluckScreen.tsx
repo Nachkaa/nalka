@@ -1,17 +1,16 @@
 "use client";
 
-import { Plus, Settings, Trash2, X } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { usePotluckSection } from "../lib/use-potluck-section";
 import type { PotluckModuleProps } from "../types";
 import { PotluckCreateDialog } from "./PotluckCreateDialog";
 import { PotluckDisableAlert } from "./PotluckDisableAlert";
 import { PotluckEditDialog } from "./PotluckEditDialog";
-import { PotluckEmptyState } from "./PotluckEmptyState";
+import { PotluckEmptyState, PotluckStarters } from "./PotluckEmptyState";
 import { PotluckList } from "./PotluckList";
 
 type PotluckScreenProps = PotluckModuleProps & {
@@ -37,6 +36,7 @@ export function PotluckScreen({
     editMode,
     setEditMode,
     handleCreate,
+    handleQuickAdd,
     handleUpdate,
     handleDelete,
     handleToggle,
@@ -47,74 +47,95 @@ export function PotluckScreen({
   const isAdmin = userRole === "ADMIN";
   const canManage = isOwner || isAdmin;
   const canContribute = !!userRole;
-  const totalMembers = members.length;
   const isEmpty = items.length === 0;
+
+  const unclaimed = items.filter((item) => item.bringers.length === 0).length;
+  const canEditSome = canManage || items.some((item) => item.createdById === currentUserId);
 
   return (
     <>
-      <Card>
-        <CardHeader className={isEmpty ? "pb-3" : undefined}>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">🍽️ Qui ramène quoi</CardTitle>
-
-            {canManage ? (
-              <div className="flex items-center gap-2">
-                {!isEmpty && !editMode ? (
-                  <Button variant="ghost" size="sm" onClick={() => setEditMode(true)}>
-                    <Settings className="h-4 w-4" />
-                  </Button>
-                ) : null}
-
-                {editMode ? (
-                  <Button variant="ghost" size="sm" onClick={() => setEditMode(false)}>
-                    <X className="h-4 w-4" />
-                  </Button>
-                ) : null}
-
-                <Button size="sm" onClick={() => setCreateOpen(true)}>
-                  <Plus className="mr-1 h-4 w-4" />
-                  Ajouter
-                </Button>
-
-                {isOwner && deactivateModule && (isEmpty || editMode) ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setDisableAlertOpen(true)}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                ) : null}
-              </div>
+      <section className="space-y-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold">Qui ramène quoi</h2>
+            {!isEmpty ? (
+              <p className="text-muted-foreground mt-1" role="status">
+                {unclaimed > 0
+                  ? `Il manque encore ${unclaimed} chose${unclaimed > 1 ? "s" : ""}`
+                  : "Tout est pris en charge"}
+              </p>
             ) : null}
           </div>
-        </CardHeader>
 
-        <CardContent className={isEmpty ? "pt-0" : undefined}>
-          {isEmpty ? (
-            <PotluckEmptyState />
-          ) : (
-            <PotluckList
-              items={items}
-              currentUserId={currentUserId}
-              totalMembers={totalMembers}
-              canContribute={canContribute}
-              editMode={editMode}
-              canManage={canManage}
-              onToggle={handleToggle}
-              onEdit={setEditingItem}
-              onDelete={handleDelete}
+          <div className="flex shrink-0 items-center gap-1">
+            {!isEmpty && canEditSome ? (
+              <Button
+                variant={editMode ? "secondary" : "ghost"}
+                className="h-11"
+                onClick={() => setEditMode(!editMode)}
+              >
+                {editMode ? "Terminé" : "Modifier"}
+              </Button>
+            ) : null}
+            {isOwner && deactivateModule && editMode ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Retirer cette option de l’événement"
+                onClick={() => setDisableAlertOpen(true)}
+                className="text-destructive hover:text-destructive size-11"
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {isEmpty ? (
+          <PotluckEmptyState
+            canManage={canManage}
+            isPending={isPending}
+            onQuickAdd={handleQuickAdd}
+            onAdd={() => setCreateOpen(true)}
+          />
+        ) : (
+          <PotluckList
+            items={items}
+            currentUserId={currentUserId}
+            canContribute={canContribute}
+            editMode={editMode}
+            canManage={canManage}
+            onToggle={handleToggle}
+            onEdit={setEditingItem}
+            onDelete={handleDelete}
+            isPending={isPending}
+          />
+        )}
+
+        {!isEmpty || canManage ? (
+          <Button variant="outline" className="h-12 w-full" onClick={() => setCreateOpen(true)}>
+            <Plus aria-hidden="true" />
+            {canManage ? "Ajouter autre chose à la liste" : "J’apporte autre chose"}
+          </Button>
+        ) : null}
+
+        {!isEmpty && canManage ? (
+          <div className="space-y-2">
+            <p className="text-muted-foreground text-sm">Souvent oublié</p>
+            <PotluckStarters
               isPending={isPending}
+              onQuickAdd={handleQuickAdd}
+              usedLabels={items.map((item) => item.label)}
             />
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        ) : null}
+      </section>
 
       <PotluckCreateDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
         onSubmit={handleCreate}
+        canManage={canManage}
         isPending={isPending}
       />
 
