@@ -218,6 +218,27 @@ async function smokeAuthAndEventCreation(eventId: string, expectedModuleCount: n
   );
 }
 
+async function smokeAdminConsole(ownerId: string) {
+  assertRedirect(await get("/admin"), "/login");
+  const denied = await get("/admin", ownerSessionToken);
+  assert.equal(denied.status, 404, "Organizers must not reach the admin console");
+  assert.equal((await denied.text()).includes("Qui utilise Nalka"), false);
+
+  await prisma.user.update({ where: { id: ownerId }, data: { isAdmin: true } });
+  try {
+    const allowed = await get("/admin", ownerSessionToken);
+    assert.equal(allowed.status, 200, "The platform admin must reach the console");
+    const html = await allowed.text();
+    assert.ok(html.includes("Qui utilise Nalka"));
+    for (const secret of [joinerEmail, "CI Joiner", giftTitle, slug]) {
+      assert.equal(html.includes(secret), false, "Admin console must only show totals");
+    }
+  } finally {
+    await prisma.user.update({ where: { id: ownerId }, data: { isAdmin: false } });
+  }
+  assert.equal((await get("/admin", ownerSessionToken)).status, 404, "Revocation is immediate");
+}
+
 async function smokeInviteJoin(joinerId: string, eventId: string) {
   const join = await get(`/join?code=${encodeURIComponent(inviteCode)}`, joinerSessionToken);
   assertRedirect(join, `/event/${slug}`);
@@ -570,6 +591,7 @@ async function main() {
   try {
     await smokeAuthAndEventCreation(seeded.event.id, seeded.moduleSeeds.length);
     await smokeSecretSantaSetup(seeded.event.id);
+    await smokeAdminConsole(seeded.owner.id);
     await smokeInviteJoin(seeded.joiner.id, seeded.event.id);
     await smokeUpcomingEventCount(seeded.owner.id, seeded.joiner.id);
     await smokeSecretSantaOverview(seeded.owner.id, seeded.joiner.id, seeded.event.id);

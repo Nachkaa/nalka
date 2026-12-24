@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, mkdir, readFile, readlink, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  readlink,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -110,7 +119,7 @@ async function deploymentFixture(t) {
     const url = process.argv[2];
     const fail = process.env.TEST_FAIL;
     if (fail === 'signal' && url.endsWith(':3000')) process.kill(process.ppid, 'SIGHUP');
-    if ((fail === 'preview' && url.endsWith(':3001')) || (fail === 'production' && url.endsWith(':3000')) || (fail === 'public' && url === 'https://nalka.fr')) process.exit(1);
+    if ((fail === 'production' && url.endsWith(':3000')) || (fail === 'public' && url === 'https://nalka.fr')) process.exit(1);
   `,
   );
   await writeFile(
@@ -150,7 +159,7 @@ fi
   return { root, run, checksum };
 }
 
-test("activation checks preview before switching and preserves uploaded files", async (t) => {
+test("activation runs a single instance and preserves uploaded files", async (t) => {
   const { root, run } = await deploymentFixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
@@ -164,13 +173,10 @@ test("activation checks preview before switching and preserves uploaded files", 
     await readFile(path.join(root, "shared/gift-images/existing.webp"), "utf8"),
     "preserve upload",
   );
-  assert.equal(
-    await readFile(path.join(root, "events"), "utf8"),
-    `preview-start ${releaseId}\npreview-stop ${releaseId}\nrestart \n`,
-  );
+  assert.equal(await readFile(path.join(root, "events"), "utf8"), "restart \n");
 });
 
-for (const failure of ["schema", "preview", "production", "public", "restart", "signal"]) {
+for (const failure of ["schema", "production", "public", "restart", "signal"]) {
   test(`${failure} failure preserves or restores the previous release`, async (t) => {
     const { root, run } = await deploymentFixture(t);
     const result = run(failure);
@@ -181,6 +187,36 @@ for (const failure of ["schema", "preview", "production", "public", "restart", "
     }
   });
 }
+
+test("a verified release removes older ones but keeps the rollback target and uploads", async (t) => {
+  const { root, run } = await deploymentFixture(t);
+  const oldId = `${"b".repeat(40)}-100-1`;
+  const oldRelease = path.join(root, "releases", oldId);
+  await mkdir(path.join(oldRelease, "public"), { recursive: true });
+  await symlink(path.join(root, "shared/gift-images"), path.join(oldRelease, "public/gift-images"));
+  await writeFile(path.join(root, "incoming", `${oldId}.tar.gz`), "stale");
+  await writeFile(path.join(root, "incoming/notes.txt"), "not a release");
+
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual((await readdir(path.join(root, "releases"))).sort(), [releaseId, "legacy"]);
+  assert.deepEqual((await readdir(path.join(root, "incoming"))).sort(), [
+    `${releaseId}.tar.gz`,
+    "notes.txt",
+  ]);
+  assert.equal(
+    await readFile(path.join(root, "shared/gift-images/existing.webp"), "utf8"),
+    "preserve upload",
+  );
+});
+
+test("a failed release leaves older ones in place", async (t) => {
+  const { root, run } = await deploymentFixture(t);
+  const oldId = `${"b".repeat(40)}-100-1`;
+  await mkdir(path.join(root, "releases", oldId));
+  assert.notEqual(run("production").status, 0);
+  assert.ok((await readdir(path.join(root, "releases"))).includes(oldId));
+});
 
 test("a corrupted archive is rejected before activation", async (t) => {
   const { root, run } = await deploymentFixture(t);
@@ -207,11 +243,11 @@ test("rollback survives a disconnected output channel", async (t) => {
   assert.equal(await readlink(path.join(root, "current")), path.join(root, "releases/legacy"));
 });
 
-test("root service helper rejects arbitrary units and malformed release IDs", () => {
+test("root service helper only restarts Nalka", () => {
   const helper = fileURLToPath(new URL("./service-control.sh", import.meta.url));
   for (const args of [
     ["restart", "postgresql.service"],
-    ["preview-start", "../../postgresql"],
+    ["preview-start", releaseId],
     ["start", releaseId],
   ]) {
     const result = spawnSync("bash", [helper, ...args], { encoding: "utf8" });

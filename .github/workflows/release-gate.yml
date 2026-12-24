@@ -101,6 +101,9 @@ jobs:
           pnpm exec tsx --test src/features/secret-santa/overview.test.ts
           node --test src/features/secret-santa/server/queries/get-secret-santa-overview.test.mjs
 
+      - name: Run admin usage report tests
+        run: pnpm exec tsx --test src/features/admin/usage-report.test.ts
+
       - name: Run module recommendation regression tests
         run: pnpm exec tsx --test "src/app/(app)/event/new/_components/steps/moduleRecommendations.test.ts"
 
