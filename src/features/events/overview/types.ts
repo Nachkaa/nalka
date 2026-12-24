@@ -35,6 +35,7 @@ export type GiftsStats = {
 export type PotluckStats = {
   totalItems: number;
   myClaims: number;
+  unclaimed: number;
 };
 
 export type ProgrammeSummary = {

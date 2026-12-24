@@ -119,7 +119,7 @@ export function AddParticipantLauncher({
             <DialogHeader className="space-y-1">
               <DialogTitle>Ajouter un participant</DialogTitle>
               <DialogDescription>
-                Choisis comment tu veux ajouter quelqu&apos;un à cet événement.
+                Pour inviter tout un groupe, utilisez plutôt le lien « Inviter » de l’événement.
               </DialogDescription>
             </DialogHeader>
 

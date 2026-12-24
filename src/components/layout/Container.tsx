@@ -12,7 +12,7 @@ export function Container({
   return (
     <div
       className={cn(
-        "mx-auto w-full px-2 md:px-6",
+        "mx-auto w-full px-4 md:px-6",
         size === "sm" && "max-w-3xl",
         size === "md" && "max-w-5xl",
         size === "lg" && "max-w-6xl",

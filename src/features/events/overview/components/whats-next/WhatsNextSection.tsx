@@ -6,6 +6,7 @@ import {
   BarChart3,
   CalendarClock,
   CheckCircle2,
+  ChevronRight,
   FileText,
   Gift,
   MapPin,
@@ -72,16 +73,22 @@ function WhatsNextCard({
           {item.statusLabel ? (
             <span
               className={cn(
-                "ml-auto inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                "ml-auto inline-flex shrink-0 items-center rounded-full whitespace-nowrap px-2 py-0.5 text-[11px] font-semibold",
                 item.status ? statusClasses[item.status] : "bg-muted text-muted-foreground",
               )}
             >
               {item.statusLabel}
             </span>
           ) : null}
+          {clickable ? (
+            <ChevronRight
+              className={cn("size-5 shrink-0", !item.statusLabel && "ml-auto")}
+              aria-hidden
+            />
+          ) : null}
         </div>
 
-        <p className="text-muted-foreground text-xs">{item.description}</p>
+        <p className="text-muted-foreground text-sm">{item.description}</p>
       </div>
     </div>
   );
@@ -89,7 +96,11 @@ function WhatsNextCard({
   if (!clickable) return inner;
 
   return (
-    <button type="button" className="text-left" onClick={() => onClick?.(item)}>
+    <button
+      type="button"
+      className="block w-full cursor-pointer rounded-xl text-left"
+      onClick={() => onClick?.(item)}
+    >
       {inner}
     </button>
   );
@@ -98,10 +109,10 @@ function WhatsNextCard({
 export function WhatsNextSection({
   input,
   onItemClick,
-  title = "À préparer pour l'événement",
-  subtitle = "Les prochaines étapes pour que tout soit prêt.",
+  title = "La suite",
+  subtitle,
   className,
-  clickable = false,
+  canOpen = () => false,
   hideWhenEmpty = true,
 }: {
   input: WhatsNextInput;
@@ -109,7 +120,7 @@ export function WhatsNextSection({
   title?: string;
   subtitle?: string;
   className?: string;
-  clickable?: boolean;
+  canOpen?: (item: WhatsNextItem) => boolean;
   hideWhenEmpty?: boolean;
 }) {
   const items = React.useMemo(() => buildWhatsNextItems(input), [input]);
@@ -147,7 +158,7 @@ export function WhatsNextSection({
                     exit={{ opacity: 0, y: -6, scale: 0.99 }}
                     transition={{ duration: 0.18, ease: "easeOut" }}
                   >
-                    <WhatsNextCard item={item} onClick={onItemClick} clickable={clickable} />
+                    <WhatsNextCard item={item} onClick={onItemClick} clickable={canOpen(item)} />
                   </motion.div>
                 ))}
               </AnimatePresence>

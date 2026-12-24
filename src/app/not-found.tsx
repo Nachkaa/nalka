@@ -36,8 +36,8 @@ export default function NotFound() {
       </div>
 
       <p className="text-muted-foreground text-xs">
-        Si le problème persiste, écris-nous :{" "}
-        <a className="underline" href="mailto:contact@nalka.app">
+        Si le problème persiste, écrivez-nous :{" "}
+        <a className="underline" href="mailto:contact@nalka.fr">
           contact@nalka.fr
         </a>
       </p>

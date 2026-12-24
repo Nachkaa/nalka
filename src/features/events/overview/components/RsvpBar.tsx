@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { EventRsvpStatus } from "@prisma/client";
 import type { LucideIcon } from "lucide-react";
-import { Check, HelpCircle, Pencil, X } from "lucide-react";
+import { Check, HelpCircle, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -24,7 +24,7 @@ type Props = {
 const OPTIONS: Array<{ value: EventRsvpStatus; label: string }> = [
   { value: EventRsvpStatus.GOING, label: "Je viens" },
   { value: EventRsvpStatus.MAYBE, label: "Peut-être" },
-  { value: EventRsvpStatus.NOT_GOING, label: "Je ne viens pas" },
+  { value: EventRsvpStatus.NOT_GOING, label: "Je ne peux pas" },
 ];
 
 function statusLabel(status: EventRsvpStatus) {
@@ -74,7 +74,7 @@ export function RsvpBar({
       const result = await updateRsvpAction({ eventId, status: next });
 
       if (!result.ok) {
-        toast.error("Impossible d'enregistrer. Réessayer.");
+        toast.error("Votre réponse n’a pas été enregistrée. Réessayez.");
         return;
       }
 
@@ -86,13 +86,9 @@ export function RsvpBar({
     });
   };
 
-  const renderSelector = (showCancel: boolean) => (
-    <div
-      className="w-full space-y-3 rounded-xl bg-white p-3 md:space-y-4 md:p-4"
-      role="radiogroup"
-      aria-label="Réponse présence"
-    >
-      <div className="grid grid-cols-3 gap-2 md:gap-3">
+  const renderSelector = () => (
+    <div className="w-full space-y-3" role="group" aria-label="Réponse présence">
+      <div className="grid grid-cols-3 gap-2">
         {OPTIONS.map((option) => {
           const isActive = effectiveStatus === option.value;
           const OptionIcon = STATUS_ICONS[option.value];
@@ -110,7 +106,7 @@ export function RsvpBar({
               variant="ghost"
               size="sm"
               className={cn(
-                "bg-background h-14 flex-col justify-center gap-1 rounded-xl border text-xs font-semibold shadow-sm transition md:h-16 md:text-sm",
+                "bg-background h-16 flex-col justify-center gap-1 rounded-xl border px-1 text-sm font-medium transition-colors",
                 isActive ? colorClasses : "border-border text-foreground",
               )}
               aria-pressed={isActive}
@@ -118,30 +114,25 @@ export function RsvpBar({
               onClick={() => handleSelect(option.value)}
             >
               <OptionIcon className="h-4 w-4" aria-hidden="true" />
-              <span className="whitespace-nowrap">{option.label}</span>
+              <span className="leading-tight whitespace-normal">{option.label}</span>
             </Button>
           );
         })}
       </div>
-
-      {showCancel ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="lg"
-          className="h-10 w-full justify-center rounded-lg px-3 text-xs font-semibold md:h-11 md:text-sm"
-          onClick={() => setEditing(false)}
-          disabled={isPending}
-        >
-          Annuler
-        </Button>
-      ) : null}
     </div>
   );
 
+  if (effectiveStatus === EventRsvpStatus.PENDING) {
+    return (
+      <div className="border-primary/25 bg-primary/5 space-y-3 rounded-2xl border p-4 sm:p-5">
+        <h2 className="text-lg font-semibold">Vous venez ?</h2>
+        {renderSelector()}
+      </div>
+    );
+  }
+
   const isCompact = mode === "compact";
   const selectorOpen = editing;
-  const isPendingStatus = effectiveStatus === EventRsvpStatus.PENDING;
 
   return (
     <div className={cn("w-full", !isCompact && "md:w-auto")}>
@@ -161,19 +152,13 @@ export function RsvpBar({
 
           <Button
             type="button"
-            variant={isPendingStatus ? "default" : "soft"}
-            size="sm"
-            className={cn("h-8 rounded-full px-3 font-semibold sm:px-4", !isCompact && "md:h-9")}
+            variant="ghost"
+            className={cn("text-muted-foreground px-3", isCompact ? "h-9" : "h-11")}
             onClick={() => setEditing((value) => !value)}
             disabled={isPending}
-            aria-label={isPendingStatus ? "Ma présence" : "Modifier ma présence"}
-            title={isPendingStatus ? "Ma présence" : "Modifier ma présence"}
             aria-expanded={selectorOpen}
           >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">
-              {isPendingStatus ? "Ma présence" : "Modifier ma présence"}
-            </span>
+            {selectorOpen ? "Fermer" : "Modifier"}
           </Button>
         </div>
 
@@ -190,7 +175,7 @@ export function RsvpBar({
         aria-hidden={!selectorOpen}
       >
         <div className={cn("pt-3", !selectorOpen && "pointer-events-none")}>
-          {renderSelector(true)}
+          {selectorOpen ? renderSelector() : null}
         </div>
       </div>
     </div>

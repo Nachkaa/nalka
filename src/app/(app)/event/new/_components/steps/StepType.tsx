@@ -4,10 +4,12 @@ import {
   BadgeCheck,
   Bike,
   Heart,
+  House,
   PartyPopper,
   Sparkles,
   TreePine,
   Luggage,
+  Gem,
   type LucideIcon,
 } from "lucide-react";
 
@@ -15,7 +17,16 @@ import { Button } from "@/components/ui/button";
 
 import { StepHeading } from "./StepHeading";
 
-export type ThemeValue = "social" | "family" | "sport" | "trip" | "group" | "custom" | "christmas";
+export type ThemeValue =
+  | "social"
+  | "family"
+  | "housewarming"
+  | "ceremony"
+  | "sport"
+  | "trip"
+  | "group"
+  | "custom"
+  | "christmas";
 
 type Props = {
   value?: ThemeValue;
@@ -38,6 +49,12 @@ const THEMES: Array<{
     Icon: TreePine,
   },
   {
+    value: "housewarming",
+    title: "Crémaillère",
+    description: "La date, l’adresse et qui ramène quoi.",
+    Icon: House,
+  },
+  {
     value: "social",
     title: "Amis et collègues",
     description: "Anniversaire, soirée, dîner, pot de départ…",
@@ -48,6 +65,12 @@ const THEMES: Array<{
     title: "En famille",
     description: "Repas, anniversaire, fête de famille…",
     Icon: Heart,
+  },
+  {
+    value: "ceremony",
+    title: "Mariage ou baptême",
+    description: "Cérémonie, repas, programme de la journée…",
+    Icon: Gem,
   },
   {
     value: "sport",
@@ -82,6 +105,11 @@ export function StepType({
   autoAdvance = false,
   christmasSeason = false,
 }: Props) {
+  // Noël passe devant en saison, et après les autres occasions le reste de l'année.
+  const themes = christmasSeason
+    ? THEMES
+    : [...THEMES].sort((a, b) => Number(a.value === "christmas") - Number(b.value === "christmas"));
+
   function pick(v: ThemeValue) {
     onChange(v);
     if (autoAdvance) onNext?.();
@@ -95,7 +123,7 @@ export function StepType({
       />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-2">
-        {THEMES.map(({ value: v, title, description, Icon }) => {
+        {themes.map(({ value: v, title, description, Icon }) => {
           const selected = value === v;
 
           return (

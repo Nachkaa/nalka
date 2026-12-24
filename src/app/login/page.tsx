@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GoogleIcon } from "@/features/auth/google-icon";
 import { resolveInboxUrl } from "@/lib/auth/inboxProviders";
 import { maskEmail } from "@/lib/auth/maskEmail";
 import { Loader2 } from "lucide-react";
@@ -19,18 +20,17 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 const SIGN_IN_ERROR_MESSAGES: Record<string, string> = {
-  Verification: "Le lien de connexion a expire. Demandez-en un nouveau ci-dessous.",
-  OAuthSignin: "Connexion Google indisponible pour le moment. Reessayez.",
-  OAuthCallback: "Connexion Google indisponible pour le moment. Reessayez.",
-  OAuthCreateAccount: "Connexion Google indisponible pour le moment. Reessayez.",
-  AccessDenied: "La connexion Google a ete annulee.",
+  Verification: "Le lien de connexion a expiré. Demandez-en un nouveau ci-dessous.",
+  OAuthSignin: "Connexion Google indisponible pour le moment. Réessayez.",
+  OAuthCallback: "Connexion Google indisponible pour le moment. Réessayez.",
+  OAuthCreateAccount: "Connexion Google indisponible pour le moment. Réessayez.",
+  AccessDenied: "La connexion Google a été annulée.",
   AccountNotLinked:
-    "Ce compte existe deja avec une autre methode. Utilisez le lien e-mail pour vous connecter.",
-  OAuthAccountNotLinked:
-    "Connexion Google impossible pour le moment. Reessayez dans un instant.",
-  EmailSignin: "Envoi impossible. Verifiez l'adresse e-mail.",
-  Callback: "Connexion impossible pour le moment. Reessayez.",
-  Default: "Connexion impossible pour le moment. Reessayez.",
+    "Ce compte existe déjà avec une autre méthode. Utilisez le lien e-mail pour vous connecter.",
+  OAuthAccountNotLinked: "Connexion Google impossible pour le moment. Réessayez dans un instant.",
+  EmailSignin: "Envoi impossible. Vérifiez l'adresse e-mail.",
+  Callback: "Connexion impossible pour le moment. Réessayez.",
+  Default: "Connexion impossible pour le moment. Réessayez.",
 };
 
 export default function Page() {
@@ -38,7 +38,7 @@ export default function Page() {
     <Suspense
       fallback={
         <main className="grid min-h-screen place-items-center">
-          <p className="text-muted-foreground text-sm">Chargement...</p>
+          <p className="text-muted-foreground text-sm">Chargement…</p>
         </main>
       }
     >
@@ -181,7 +181,7 @@ function LoginForm() {
         setHelpNote(false);
         setRedirectTo(redirectValue || "/event");
       } catch {
-        setError("Envoi impossible. Verifiez l'adresse e-mail.");
+        setError("Envoi impossible. Vérifiez l'adresse e-mail.");
         setSent(false);
       }
     });
@@ -243,7 +243,7 @@ function LoginForm() {
   if (status === "loading") {
     return (
       <main className="grid min-h-screen place-items-center">
-        <p className="text-muted-foreground text-sm">Chargement...</p>
+        <p className="text-muted-foreground text-sm">Chargement…</p>
       </main>
     );
   }
@@ -262,7 +262,7 @@ function LoginForm() {
               <CardDescription>
                 {isCreateEventIntent
                   ? "Connectez-vous pour l'enregistrer. Le compte vérifié deviendra automatiquement l'organisateur et vos choix seront conservés."
-                  : "Continuez avec Google pour acceder rapidement a vos evenements prives."}
+                  : "Continuez avec Google pour retrouver vos événements."}
               </CardDescription>
             </CardHeader>
 
@@ -289,7 +289,7 @@ function LoginForm() {
 
               <div className="flex items-center gap-3">
                 <div className="bg-border h-px flex-1" />
-                <span className="text-muted-foreground text-xs uppercase tracking-[0.12em]">
+                <span className="text-muted-foreground text-xs tracking-[0.12em] uppercase">
                   ou par e-mail
                 </span>
                 <div className="bg-border h-px flex-1" />
@@ -305,11 +305,11 @@ function LoginForm() {
               >
                 <div className="grid gap-4">
                   <div className="space-y-1">
-                    <Label htmlFor="email">Lien magique e-mail</Label>
+                    <Label htmlFor="email">Votre e-mail</Label>
                     <p className="text-muted-foreground text-xs">
                       {isCreateEventIntent
                         ? "Nous vérifierons cette adresse avant d'attribuer l'événement à votre compte."
-                        : "Option secondaire si vous ne souhaitez pas utiliser Google."}
+                        : "Sans mot de passe : vous recevez un lien de connexion."}
                     </p>
                   </div>
                   <Input
@@ -366,23 +366,25 @@ function LoginForm() {
             <CardHeader className="space-y-2 pb-4">
               {resendSuccess ? (
                 <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-                  E-mail renvoye.
+                  E-mail renvoyé.
                 </div>
               ) : null}
               <CardTitle className="text-2xl">
-                {isCreateEventIntent ? "Confirmez pour enregistrer l'événement" : "Lien envoye"}
+                {isCreateEventIntent ? "Confirmez pour enregistrer l'événement" : "Lien envoyé"}
               </CardTitle>
               <CardDescription>
-                Si un compte existe pour cette adresse, un e-mail a ete envoye a{" "}
+                Nous venons d&apos;envoyer un lien de connexion à{" "}
                 <span className="text-foreground font-semibold">{masked || "cette adresse"}</span>.
-                {isCreateEventIntent ? " Votre brouillon reste disponible pendant 24 heures." : null}
+                {isCreateEventIntent
+                  ? " Votre brouillon reste disponible pendant 24 heures."
+                  : null}
               </CardDescription>
             </CardHeader>
 
             <CardContent className="space-y-6">
               <div className="space-y-2">
                 <Button type="button" className="h-11 w-full text-base" onClick={handleOpenMailbox}>
-                  Ouvrir ma boite mail
+                  Ouvrir ma boîte mail
                 </Button>
                 {!mailboxUrl && helpNote ? (
                   <p className="text-muted-foreground text-center text-sm">
@@ -432,13 +434,13 @@ function LoginForm() {
                 className="group border-border/60 bg-muted/40 rounded-lg border px-4 py-3"
               >
                 <summary className="text-foreground cursor-pointer text-sm font-medium">
-                  Pas de mail recu ?
+                  Pas de mail reçu ?
                 </summary>
                 <ul className="text-muted-foreground mt-3 space-y-2 text-sm">
                   <li>- Spam / Indesirables</li>
                   <li>- Onglet Promotions (Gmail)</li>
                   <li>- Attendre 1-2 minutes</li>
-                  <li>- Seul le dernier lien recu fonctionne</li>
+                  <li>- Seul le dernier lien reçu fonctionne</li>
                   <li>- Rechercher &quot;connexion&quot; + nom de l&apos;app</li>
                 </ul>
               </details>
@@ -447,28 +449,5 @@ function LoginForm() {
         )}
       </Card>
     </main>
-  );
-}
-
-function GoogleIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
-      <path
-        d="M21.805 12.23c0-.68-.06-1.334-.173-1.962H12v3.713h5.5a4.703 4.703 0 0 1-2.04 3.085v2.56h3.3c1.93-1.777 3.045-4.395 3.045-7.396Z"
-        fill="#4285F4"
-      />
-      <path
-        d="M12 22c2.76 0 5.075-.915 6.766-2.474l-3.3-2.56c-.915.614-2.086.977-3.466.977-2.658 0-4.91-1.794-5.715-4.206H2.873v2.64A10 10 0 0 0 12 22Z"
-        fill="#34A853"
-      />
-      <path
-        d="M6.285 13.737A5.997 5.997 0 0 1 5.965 12c0-.603.11-1.19.32-1.737v-2.64H2.873A10 10 0 0 0 2 12c0 1.61.386 3.134 1.073 4.377l3.212-2.64Z"
-        fill="#FBBC04"
-      />
-      <path
-        d="M12 6.057c1.5 0 2.846.516 3.907 1.53l2.93-2.93C17.07 3.012 14.755 2 12 2a10 10 0 0 0-9.127 5.623l3.412 2.64C7.09 7.851 9.342 6.057 12 6.057Z"
-        fill="#EA4335"
-      />
-    </svg>
   );
 }

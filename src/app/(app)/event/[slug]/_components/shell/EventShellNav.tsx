@@ -63,20 +63,23 @@ export function EventShellNav({
   const searchParams = useSearchParams();
   const requestedConfigKey =
     searchParams?.get("configure") === "gifts" ? EventModuleKey.GIFTS : null;
-  const [dialogOpen, setDialogOpen] = useState(Boolean(requestedConfigKey));
+  const optionsRequested = searchParams?.get("options") === "1";
+  const dialogRequested = requestedConfigKey !== null || optionsRequested;
+  const [dialogOpen, setDialogOpen] = useState(dialogRequested);
 
   useEffect(() => {
-    if (requestedConfigKey) {
+    if (dialogRequested) {
       setDialogOpen(true);
     }
-  }, [requestedConfigKey]);
+  }, [dialogRequested]);
 
   const handleDialogOpenChange = (next: boolean) => {
     setDialogOpen(next);
 
-    if (!next && requestedConfigKey) {
+    if (!next && dialogRequested) {
       const params = new URLSearchParams(searchParams?.toString() ?? "");
       params.delete("configure");
+      params.delete("options");
       const url = params.size ? `${pathname}?${params.toString()}` : pathname;
       router.replace(url, { scroll: false });
     }
@@ -99,7 +102,7 @@ export function EventShellNav({
                     aria-selected={isActive}
                     onClick={() => onSelect(item.key)}
                     className={cn(
-                      "relative inline-flex h-10 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap",
+                      "relative inline-flex h-12 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap",
                       "text-muted-foreground hover:text-foreground",
                       "cursor-pointer transition-colors",
                       "focus-visible:ring-2 focus-visible:ring-(--primary) focus-visible:ring-offset-2 focus-visible:outline-none",
@@ -144,15 +147,15 @@ export function EventShellNav({
               onClick={() => setDialogOpen(true)}
             >
               <Settings className="mr-2 h-4 w-4" aria-hidden />
-              Modules
+              Options
             </Button>
 
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="text-muted-foreground hover:text-foreground h-9 w-9 sm:hidden"
-              aria-label="Ajouter un module"
+              className="text-muted-foreground hover:text-foreground size-11 sm:hidden"
+              aria-label="Options de l’événement"
               onClick={() => setDialogOpen(true)}
             >
               <Settings className="h-4 w-4" aria-hidden />

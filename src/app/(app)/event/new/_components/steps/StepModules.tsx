@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { EventGiftMode } from "@prisma/client";
 import {
@@ -139,7 +138,7 @@ function SelectedModulesStrip({ modules }: { modules: SelectedModule[] }) {
   return (
     <div className="border-primary/15 bg-primary/5 rounded-2xl border p-4">
       <div className="mb-3 flex items-center gap-2 text-sm">
-        <span className="font-medium">Modules actifs</span>
+        <span className="font-medium">Options choisies</span>
         <span className="text-muted-foreground">{modules.length}</span>
       </div>
 
@@ -196,32 +195,28 @@ function ModuleDiscoveryList({
           const recommended = recommendedIds.has(module.id);
 
           return (
-            <div
+            <button
               key={module.id}
-              className={["flex items-center gap-3 p-4", index > 0 ? "border-t" : ""].join(" ")}
+              type="button"
+              onClick={module.onClick}
+              className={[
+                "hover:bg-muted/50 flex w-full cursor-pointer items-center gap-3 p-4 text-left",
+                index > 0 ? "border-t" : "",
+              ].join(" ")}
             >
-              <div className="bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border">
-                <Icon className="text-primary h-5 w-5" />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
+              <Icon className="text-primary size-5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{module.title}</span>
                   {recommended ? <RecommendedBadge /> : null}
-                </div>
-                <p className="text-muted-foreground mt-1 text-sm">{module.description}</p>
-              </div>
-
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={module.onClick}
-                className="text-primary hover:text-primary shrink-0"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Ajouter
-              </Button>
-            </div>
+                </span>
+                <span className="text-muted-foreground mt-1 block text-sm">
+                  {module.description}
+                </span>
+              </span>
+              <Plus className="text-primary size-5 shrink-0" aria-hidden="true" />
+              <span className="sr-only">Ajouter</span>
+            </button>
           );
         })}
       </div>
@@ -276,7 +271,7 @@ export function StepModules({
       ? [
           {
             id: "bring",
-            title: "Contributions",
+            title: "Qui ramène quoi",
             icon: UtensilsCrossed,
             onRemove: () => onChangeBringEnabled(false),
           } satisfies SelectedModule,
@@ -305,12 +300,23 @@ export function StepModules({
   ];
 
   const businessModules: ModuleCatalogCard[] = [
+    ...(!bringEnabled
+      ? [
+          {
+            id: "bring",
+            title: "Qui ramène quoi",
+            description: "Chacun voit ce qui manque et dit ce qu’il apporte.",
+            icon: UtensilsCrossed,
+            onClick: () => onChangeBringEnabled(true),
+          } satisfies ModuleCatalogCard,
+        ]
+      : []),
     ...(!timelineEnabled
       ? [
           {
             id: "timeline",
             title: "Programme",
-            description: "Ajoutez les temps forts de la journée dans un module dédié.",
+            description: "Les temps forts, avec l’heure et le lieu de chacun.",
             icon: CalendarDays,
             onClick: () => onChangeTimelineEnabled(true),
           } satisfies ModuleCatalogCard,
@@ -332,17 +338,6 @@ export function StepModules({
   ];
 
   const contextualModules: ModuleCatalogCard[] = [
-    ...(!bringEnabled
-      ? [
-          {
-            id: "bring",
-            title: "Contributions",
-            description: "Matériel, boissons ou éléments à répartir entre les participants.",
-            icon: UtensilsCrossed,
-            onClick: () => onChangeBringEnabled(true),
-          } satisfies ModuleCatalogCard,
-        ]
-      : []),
     ...(!giftsEnabled && !showGiftExchange
       ? [
           {

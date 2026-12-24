@@ -13,9 +13,11 @@ import {
   Home,
   MessageSquare,
   PiggyBank,
+  Plus,
   Sparkles,
   UtensilsCrossed,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useMemo, useState, useTransition } from "react";
@@ -155,7 +157,7 @@ export function OverviewScreen({
               })
             }
           >
-            Activer les RSVP
+            Demander qui vient
           </Button>
         </section>
       ) : null}
@@ -186,6 +188,11 @@ export function OverviewScreen({
           giftMode,
           giftsStats,
           potluckStats,
+        }}
+        canOpen={(item) => item.targetTab !== undefined && item.targetTab !== "overview"}
+        onItemClick={(item) => {
+          const target = navigation.find((entry) => entry.key === item.targetTab);
+          if (target) setTab(target.key);
         }}
         hideWhenEmpty
       />
@@ -263,60 +270,52 @@ export function OverviewScreen({
         ) : null}
       </div>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-muted-foreground text-xs tracking-wide uppercase">Modules</p>
-          </div>
-          <Badge variant="secondary" className="hidden sm:inline-flex">
-            {moduleCards.length} modules actifs
-          </Badge>
-        </div>
+      {moduleCards.length > 0 || canEditEvent ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Dans cet événement</h2>
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {moduleCards.map((module) => (
-            <button
-              key={module.key}
-              type="button"
-              onClick={() => setTab(module.key)}
-              className="border-border bg-card flex h-full flex-col items-start gap-2 rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-px hover:shadow-md focus-visible:ring-2 focus-visible:ring-(--primary) focus-visible:ring-offset-2 focus-visible:outline-none"
-            >
-              <div className="flex w-full items-center gap-2">
-                <span className="text-xl" aria-hidden>
-                  {TAB_ICONS[module.iconKey]}
-                </span>
-                <span className="text-foreground font-semibold">{module.label}</span>
-                {module.badge !== null && module.badge !== undefined ? (
-                  <span className="bg-muted text-foreground ml-auto inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold">
-                    {module.badge}
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {moduleCards.map((module) => (
+              <button
+                key={module.key}
+                type="button"
+                onClick={() => setTab(module.key)}
+                className="border-border bg-card flex h-full flex-col items-start gap-2 rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-px hover:shadow-md focus-visible:ring-2 focus-visible:ring-(--primary) focus-visible:ring-offset-2 focus-visible:outline-none"
+              >
+                <div className="flex w-full items-center gap-2">
+                  <span className="text-xl" aria-hidden>
+                    {TAB_ICONS[module.iconKey]}
                   </span>
-                ) : null}
-              </div>
-              <p className="text-muted-foreground text-sm">{module.description}</p>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        {showLeaveSection ? (
-          <div className="border-border bg-card rounded-2xl border p-4 shadow-sm">
-            <p className="text-muted-foreground text-xs tracking-wide uppercase">
-              Quitter l’événement
-            </p>
-            <div className="text-muted-foreground mt-2 flex flex-col gap-2 text-sm">
-              <p>Vous pourrez revenir uniquement si l&apos;organisateur vous réinvite.</p>
-              <div className="pt-1">
-                <LeaveEventDialog eventId={eventId} leaveEventAction={leaveEventAction} />
-              </div>
-            </div>
+                  <span className="text-foreground font-semibold">{module.label}</span>
+                  {module.badge !== null && module.badge !== undefined ? (
+                    <span className="bg-muted text-foreground ml-auto inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold">
+                      {module.badge}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-muted-foreground text-sm">
+                  {module.key === "potluck" && potluckStats && potluckStats.unclaimed > 0
+                    ? `Il manque encore ${potluckStats.unclaimed} chose${potluckStats.unclaimed > 1 ? "s" : ""}`
+                    : module.description}
+                </p>
+              </button>
+            ))}
           </div>
-        ) : null}
-      </section>
 
-      <div className="border-border text-muted-foreground rounded-2xl border border-dashed px-4 py-3 text-xs">
-        Astuce : cliquez sur un widget pour ouvrir directement le module correspondant.
-      </div>
+          {canEditEvent ? (
+            <Button asChild variant="outline" className="h-11">
+              <Link href={`/event/${eventSlug}?options=1`} scroll={false}>
+                <Plus aria-hidden="true" />
+                Ajouter une option
+              </Link>
+            </Button>
+          ) : null}
+        </section>
+      ) : null}
+
+      {showLeaveSection ? (
+        <LeaveEventDialog eventId={eventId} leaveEventAction={leaveEventAction} />
+      ) : null}
     </div>
   );
 }

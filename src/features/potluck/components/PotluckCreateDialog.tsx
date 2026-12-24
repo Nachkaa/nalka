@@ -28,6 +28,7 @@ type PotluckCreateDialogProps = {
   onOpenChange: (open: boolean) => void;
   onSubmit: (formData: FormData) => void;
   isPending: boolean;
+  canManage: boolean;
 };
 
 export function PotluckCreateDialog({
@@ -35,8 +36,9 @@ export function PotluckCreateDialog({
   onOpenChange,
   onSubmit,
   isPending,
+  canManage,
 }: PotluckCreateDialogProps) {
-  const [category, setCategory] = useState<string>("DRINKS");
+  const [category, setCategory] = useState<string>("FOOD");
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -49,7 +51,9 @@ export function PotluckCreateDialog({
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Ajouter un élément</DialogTitle>
+            <DialogTitle>
+              {canManage ? "Ajouter à la liste" : "J’apporte quelque chose"}
+            </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
@@ -74,12 +78,12 @@ export function PotluckCreateDialog({
 
             <div className="space-y-2">
               <Label htmlFor="label">
-                Nom de l&apos;élément <span className="text-destructive">*</span>
+                Quoi ? <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="label"
                 name="label"
-                placeholder="Ex: Bouteilles d'eau"
+                placeholder="Ex. Tarte aux pommes"
                 required
                 autoFocus
               />
@@ -87,8 +91,17 @@ export function PotluckCreateDialog({
 
             <div className="space-y-2">
               <Label htmlFor="note">Note (optionnel)</Label>
-              <Textarea id="note" name="note" placeholder="Ex: 6 bouteilles d'1,5L" rows={2} />
+              <Textarea id="note" name="note" placeholder="Ex. pour 8 personnes" rows={2} />
             </div>
+
+            {canManage ? (
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input type="checkbox" name="autoJoin" className="accent-primary size-5" />
+                Je m’en occupe moi-même
+              </label>
+            ) : (
+              <input type="hidden" name="autoJoin" value="on" />
+            )}
           </div>
 
           <DialogFooter className="gap-2">
@@ -101,7 +114,7 @@ export function PotluckCreateDialog({
               Annuler
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Ajout..." : "Ajouter"}
+              {isPending ? "Ajout…" : "Ajouter"}
             </Button>
           </DialogFooter>
         </form>

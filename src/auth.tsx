@@ -123,7 +123,7 @@ providers.push(
       const emailComponent = isInvite
         ? InviteEmail({
             link: url,
-            eventTitle: cb?.searchParams.get("eventTitle") || "Votre evenement",
+            eventTitle: cb?.searchParams.get("eventTitle") || "Votre événement",
             inviterName: cb?.searchParams.get("inviter") || "Un membre",
             appName: "Nalka",
           })
@@ -142,9 +142,7 @@ providers.push(
         info = await transporter.sendMail({
           to: identifier,
           from: provider.from ?? process.env.MAIL_FROM!,
-          subject: isInvite
-            ? "Invitation a rejoindre un evenement Nalka"
-            : "Votre lien de connexion Nalka",
+          subject: isInvite ? "Votre invitation sur Nalka" : "Votre lien de connexion Nalka",
           html,
           text,
         });
@@ -208,7 +206,10 @@ type ServerSignInResult = {
 
 function authBaseUrl() {
   return (
-    process.env.NEXTAUTH_URL || process.env.AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || ""
+    process.env.NEXTAUTH_URL ||
+    process.env.AUTH_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    ""
   ).replace(/\/+$/, "");
 }
 

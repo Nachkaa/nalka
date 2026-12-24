@@ -67,7 +67,7 @@ export function DateSetupDialog({ open, onOpenChange, slug, initialDate }: Props
               <Calendar className="h-4 w-4" />
               Définir la date
             </DialogTitle>
-            <DialogDescription>Fixe la date directement ou lance un sondage.</DialogDescription>
+            <DialogDescription>Fixez la date, ou proposez-en plusieurs au vote.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
@@ -131,7 +131,8 @@ export function DateSetupDialog({ open, onOpenChange, slug, initialDate }: Props
           <AlertDialogHeader>
             <AlertDialogTitle>Relancer un sondage de date ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Une date est déjà définie. Tu peux relancer un vote si tu veux la remettre en discussion.
+              Une date est déjà définie. Vous pouvez relancer un vote pour la remettre en
+              discussion.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

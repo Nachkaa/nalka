@@ -1,5 +1,7 @@
 export function getEventCreationDestination(slug: string, inviteGroup: boolean) {
-  return inviteGroup ? `/event/${slug}/participants?created=secret-santa` : `/event/${slug}`;
+  return inviteGroup
+    ? `/event/${slug}/participants?created=secret-santa`
+    : `/event/${slug}?inviter=nouveau`;
 }
 
 export function getEventDraftLoginUrl(token: string, inviteGroup = false) {

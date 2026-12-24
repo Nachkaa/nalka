@@ -44,10 +44,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { buildEventModulePath } from "@/features/events/module-navigation";
-import type {
-  EventModuleRouteKey,
-  EventModuleSnapshot,
-} from "@/features/events/shell-navigation";
+import type { EventModuleRouteKey, EventModuleSnapshot } from "@/features/events/shell-navigation";
 import {
   getEventModuleDefinition,
   listModuleManagerDefinitions,
@@ -181,14 +178,14 @@ export function ModuleManagerDialog({
         setView({ screen: "config", key: EventModuleKey.GIFTS });
         goToTab(key);
         router.refresh();
-        toast.success("Module activ�. Choisissez maintenant le mode des cadeaux.");
+        toast.success("Module activé. Choisissez maintenant le mode des cadeaux.");
         return;
       }
 
       close();
       goToTab(key);
       router.refresh();
-      toast.success("Module activé !");
+      toast.success("Option ajoutée");
     });
   };
 
@@ -206,21 +203,21 @@ export function ModuleManagerDialog({
       if (disabledRouteKey === activeModule) {
         close();
         router.replace(buildEventModulePath(eventSlug, "overview"));
-        toast.success("Module désactivé.");
+        toast.success("Option retirée");
         return;
       }
 
       // keep dialog open so user sees the list update
       router.refresh();
-      toast.success("Module désactivé.");
+      toast.success("Option retirée");
     });
   };
 
   const header = useMemo(() => {
     if (view.screen === "catalog") {
       return {
-        title: "Gerer les modules",
-        desc: "Activez les modules utiles au pilotage de cet evenement.",
+        title: "Options de l’événement",
+        desc: "Ajoutez ce dont votre groupe a besoin.",
       };
     }
     return {
@@ -262,73 +259,73 @@ export function ModuleManagerDialog({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-0 sm:py-0">
           {view.screen === "catalog" ? (
             <div className="space-y-6 pb-1">
-            {/* Installés */}
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-foreground text-sm font-semibold">Modules activés</h3>
-              </div>
-
-              {installed.length === 0 ? (
-                <div className="bg-muted/20 text-muted-foreground rounded-xl border p-4 text-sm">
-                  Aucun module installé pour le moment.
+              {/* Installés */}
+              <section className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-foreground text-sm font-semibold">Options activées</h3>
                 </div>
-              ) : (
+
+                {installed.length === 0 ? (
+                  <div className="bg-muted/20 text-muted-foreground rounded-xl border p-4 text-sm">
+                    Aucune option ajoutée pour le moment.
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {installed.map((item) => (
+                      <ModuleCard
+                        key={item.key}
+                        item={item}
+                        state="installed"
+                        disabled={isPending}
+                        onConfigure={() => setView({ screen: "config", key: item.key })}
+                        onDisable={() => handleDisable(item.key)}
+                        onOpenModule={() => {
+                          close();
+                          goToTab(item.key);
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Disponibles */}
+              <section className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-foreground text-sm font-semibold">À ajouter</h3>
+                </div>
+
+                {available.length === 0 ? (
+                  <div className="bg-muted/20 text-muted-foreground rounded-xl border p-4 text-sm">
+                    Tous les modules disponibles sont déjà installés.
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {available.map((item) => (
+                      <ModuleCard
+                        key={item.key}
+                        item={item}
+                        state="available"
+                        disabled={isPending}
+                        onEnable={() => handleEnable(item.key)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Bientôt */}
+              <section className={comingSoon.length > 0 ? "space-y-3" : "hidden"}>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-foreground text-sm font-semibold">Bientôt</h3>
+                </div>
+
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {installed.map((item) => (
-                    <ModuleCard
-                      key={item.key}
-                      item={item}
-                      state="installed"
-                      disabled={isPending}
-                      onConfigure={() => setView({ screen: "config", key: item.key })}
-                      onDisable={() => handleDisable(item.key)}
-                      onOpenModule={() => {
-                        close();
-                        goToTab(item.key);
-                      }}
-                    />
+                  {comingSoon.map((item) => (
+                    <ModuleCard key={item.key} item={item} state="soon" disabled />
                   ))}
                 </div>
-              )}
-            </section>
-
-            {/* Disponibles */}
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-foreground text-sm font-semibold">Modules disponibles</h3>
-              </div>
-
-              {available.length === 0 ? (
-                <div className="bg-muted/20 text-muted-foreground rounded-xl border p-4 text-sm">
-                  Tous les modules disponibles sont déjà installés.
-                </div>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {available.map((item) => (
-                    <ModuleCard
-                      key={item.key}
-                      item={item}
-                      state="available"
-                      disabled={isPending}
-                      onEnable={() => handleEnable(item.key)}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* Bientôt */}
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-foreground text-sm font-semibold">Bientôt</h3>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                {comingSoon.map((item) => (
-                  <ModuleCard key={item.key} item={item} state="soon" disabled />
-                ))}
-              </div>
-            </section>
+              </section>
             </div>
           ) : view.key === EventModuleKey.GIFTS ? (
             <GiftsModuleConfig
@@ -568,102 +565,101 @@ function GiftsModuleConfig({
   return (
     <div className="flex min-h-full flex-col">
       <div className="space-y-6 pb-6">
-      <div>
-        <p className="text-foreground text-sm font-semibold">Paramètres : Liste de cadeaux</p>
-        <p className="text-muted-foreground text-sm">
-          Configurez la confidentialité et les permissions.
-        </p>
-      </div>
-
-      <section className="space-y-3">
-        <Label className="text-foreground text-sm font-semibold">Mode de fonctionnement</Label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {modeOptions.map((opt) => {
-            const Icon = opt.icon;
-            const selected = giftMode === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setGiftMode(opt.value)}
-                className={cn(
-                  "flex h-full w-full flex-col items-start gap-2 rounded-xl border p-4 text-left transition",
-                  selected
-                    ? "border-(--primary) bg-(--primary-100) shadow-sm ring-1 ring-(--primary-200)"
-                    : "border-border bg-muted/30 hover:bg-white",
-                )}
-                aria-pressed={selected}
-              >
-                <div className="flex items-center gap-2">
-                  <span className={cn("rounded-lg bg-white p-2 text-(--primary-700) shadow-sm")}>
-                    <Icon className="h-4 w-4" aria-hidden />
-                  </span>
-                  <span
-                    className={cn("font-semibold", selected ? "text-primary" : "text-foreground")}
-                  >
-                    {opt.title}
-                  </span>
-                </div>
-                <p className="text-muted-foreground text-sm leading-snug">{opt.description}</p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <div className="space-y-1">
-          <Label className="text-foreground text-sm font-semibold">Réservations</Label>
+        <div>
+          <p className="text-foreground text-sm font-semibold">Paramètres : Liste de cadeaux</p>
           <p className="text-muted-foreground text-sm">
-            Contrôlez l’affichage des réservations (spoilers + identité du réservataire).
+            Configurez la confidentialité et les permissions.
           </p>
         </div>
 
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-          <div className="space-y-1">
-            <p className="font-semibold">Important</p>
-
-            <p className="text-sm leading-snug">
-              {isNoSpoil
-                ? "Dans ta propre liste, les réservations sont masquées pour éviter les spoilers. Les autres participants voient qu’un cadeau est déjà réservé, pour éviter les doublons."
-                : "Le bénéficiaire voit si un cadeau est réservé. Les autres participants voient aussi l’état de réservation, pour éviter les doublons."}
-            </p>
-
-            <p className="text-sm leading-snug">
-              {isAnonReservations
-                ? "L’identité du réservataire est masquée."
-                : "L’identité du réservataire est visible."}
-            </p>
+        <section className="space-y-3">
+          <Label className="text-foreground text-sm font-semibold">Mode de fonctionnement</Label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {modeOptions.map((opt) => {
+              const Icon = opt.icon;
+              const selected = giftMode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setGiftMode(opt.value)}
+                  className={cn(
+                    "flex h-full w-full flex-col items-start gap-2 rounded-xl border p-4 text-left transition",
+                    selected
+                      ? "border-(--primary) bg-(--primary-100) shadow-sm ring-1 ring-(--primary-200)"
+                      : "border-border bg-muted/30 hover:bg-white",
+                  )}
+                  aria-pressed={selected}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className={cn("rounded-lg bg-white p-2 text-(--primary-700) shadow-sm")}>
+                      <Icon className="h-4 w-4" aria-hidden />
+                    </span>
+                    <span
+                      className={cn("font-semibold", selected ? "text-primary" : "text-foreground")}
+                    >
+                      {opt.title}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground text-sm leading-snug">{opt.description}</p>
+                </button>
+              );
+            })}
           </div>
-        </div>
+        </section>
 
-        <div className="bg-muted/30 flex items-center justify-between gap-4 rounded-xl border p-4">
+        <section className="space-y-3">
           <div className="space-y-1">
-            <p className="text-sm font-semibold">Pas de spoil</p>
+            <Label className="text-foreground text-sm font-semibold">Réservations</Label>
             <p className="text-muted-foreground text-sm">
-              Sur ma propre liste, masquer l’état “réservé” pour éviter de me spoiler.
-            </p>
-          </div>
-          <Switch checked={isNoSpoil} onCheckedChange={setIsNoSpoil} />
-        </div>
-
-        <div className="bg-muted/30 flex items-center justify-between gap-4 rounded-xl border p-4">
-          <div className="space-y-1">
-            <p className="text-sm font-semibold">Afficher qui a réservé</p>
-            <p className="text-muted-foreground text-sm">
-              Si désactivé, on voit “Réservé” sans voir le nom.
+              Contrôlez l’affichage des réservations (spoilers + identité du réservataire).
             </p>
           </div>
 
-          {/* ON = afficher l’identité => isAnonReservations = false */}
-          <Switch
-            checked={!isAnonReservations}
-            onCheckedChange={(checked) => setIsAnonReservations(!checked)}
-          />
-        </div>
-      </section>
+          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+            <div className="space-y-1">
+              <p className="font-semibold">Important</p>
 
+              <p className="text-sm leading-snug">
+                {isNoSpoil
+                  ? "Dans ta propre liste, les réservations sont masquées pour éviter les spoilers. Les autres participants voient qu’un cadeau est déjà réservé, pour éviter les doublons."
+                  : "Le bénéficiaire voit si un cadeau est réservé. Les autres participants voient aussi l’état de réservation, pour éviter les doublons."}
+              </p>
+
+              <p className="text-sm leading-snug">
+                {isAnonReservations
+                  ? "L’identité du réservataire est masquée."
+                  : "L’identité du réservataire est visible."}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-muted/30 flex items-center justify-between gap-4 rounded-xl border p-4">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold">Pas de spoil</p>
+              <p className="text-muted-foreground text-sm">
+                Sur ma propre liste, masquer l’état “réservé” pour éviter de me spoiler.
+              </p>
+            </div>
+            <Switch checked={isNoSpoil} onCheckedChange={setIsNoSpoil} />
+          </div>
+
+          <div className="bg-muted/30 flex items-center justify-between gap-4 rounded-xl border p-4">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold">Afficher qui a réservé</p>
+              <p className="text-muted-foreground text-sm">
+                Si désactivé, on voit “Réservé” sans voir le nom.
+              </p>
+            </div>
+
+            {/* ON = afficher l’identité => isAnonReservations = false */}
+            <Switch
+              checked={!isAnonReservations}
+              onCheckedChange={(checked) => setIsAnonReservations(!checked)}
+            />
+          </div>
+        </section>
       </div>
 
       <div className="bg-background sticky bottom-0 -mx-4 mt-auto flex flex-wrap justify-end gap-3 border-t px-4 py-4 sm:static sm:mx-0 sm:px-0 sm:pb-0">
@@ -688,7 +684,7 @@ function ModuleConfigPlaceholder(props: { moduleKey: EventModuleKey; onOpenModul
       : moduleKey === EventModuleKey.TIMELINE
         ? "Paramètres : Programme"
         : moduleKey === EventModuleKey.POTLUCK
-          ? "Parametres : Contributions"
+          ? "Paramètres : Qui ramène quoi"
           : moduleKey === EventModuleKey.SECRET_SANTA
             ? "Paramètres : Secret Santa"
             : "Paramètres du module";
@@ -698,7 +694,7 @@ function ModuleConfigPlaceholder(props: { moduleKey: EventModuleKey; onOpenModul
       <div className="bg-muted/20 rounded-xl border p-6">
         <p className="text-foreground text-sm font-semibold">{label}</p>
         <p className="text-muted-foreground mt-2 text-sm">
-          Ce module n&apos;a pas de parametres supplementaires pour le moment.
+          Ce module n&apos;a pas de paramètres supplémentaires pour le moment.
         </p>
 
         <div className="mt-4">
@@ -709,11 +705,8 @@ function ModuleConfigPlaceholder(props: { moduleKey: EventModuleKey; onOpenModul
       </div>
 
       <div className="text-muted-foreground rounded-xl border border-dashed p-6 text-sm">
-        Les donnees existantes restent conservees si vous masquez le module.
+        Les données existantes sont conservées si vous masquez le module.
       </div>
     </div>
   );
 }
-
-
-

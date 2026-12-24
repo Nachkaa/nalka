@@ -36,6 +36,7 @@ export function usePotluckSection(
         label: formData.get("label") as string,
         category: readCategory(formData.get("category")),
         note: formData.get("note") as string | undefined,
+        autoJoin: formData.get("autoJoin") === "on",
       });
 
       if (!result.ok) {
@@ -43,8 +44,19 @@ export function usePotluckSection(
         return;
       }
 
-      toast.success("Élément ajouté !");
+      toast.success("Ajouté à la liste");
       setCreateOpen(false);
+      router.refresh();
+    });
+  };
+
+  const handleQuickAdd = (item: { label: string; category: BringCategory }) => {
+    startTransition(async () => {
+      const result = await createBringItem({ eventId, slug, ...item, autoJoin: false });
+      if (!result.ok) {
+        toast.error(result.error ?? "L’ajout n’a pas fonctionné. Réessayez.");
+        return;
+      }
       router.refresh();
     });
   };
@@ -69,7 +81,7 @@ export function usePotluckSection(
         return;
       }
 
-      toast.success("Élément modifié !");
+      toast.success("Modification enregistrée");
       setEditingItem(null);
       router.refresh();
     });
@@ -88,7 +100,7 @@ export function usePotluckSection(
         return;
       }
 
-      toast.success("Élément supprimé !");
+      toast.success("Retiré de la liste");
       router.refresh();
     });
   };
@@ -121,7 +133,7 @@ export function usePotluckSection(
         return;
       }
 
-      toast.success("Section désactivée !");
+      toast.success("Option retirée");
       router.refresh();
     });
   };
@@ -135,6 +147,7 @@ export function usePotluckSection(
     editMode,
     setEditMode,
     handleCreate,
+    handleQuickAdd,
     handleUpdate,
     handleDelete,
     handleToggle,

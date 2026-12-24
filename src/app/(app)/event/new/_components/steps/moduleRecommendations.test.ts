@@ -145,3 +145,10 @@ test("the homepage seasonal entry has recurring November–December boundaries",
   assert.equal(isChristmasSeason(new Date("2026-12-31T23:59:59Z")), true);
   assert.equal(isChristmasSeason(new Date("2027-01-01T00:00:00Z")), false);
 });
+
+for (const theme of ["housewarming", "social", "family", "group"] as const) {
+  test(`recommends sharing what everyone brings for ${theme}`, () => {
+    const result = inferModuleRecommendations(makeDraft(theme));
+    assert.ok(result.recommended.some((item) => item.moduleKey === EventModuleKey.POTLUCK));
+  });
+}

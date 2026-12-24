@@ -21,7 +21,7 @@ test("unsafe external destinations fall back to the canonical login", () => {
 test("protected app layout uses the canonical auth entry", async () => {
   const source = await readFile(new URL("../../app/(app)/layout.tsx", import.meta.url), "utf-8");
 
-  assert.match(source, /redirect\(AUTH_ENTRY_PATH\)/);
+  assert.match(source, /redirect\(getAuthEntryUrl\(/);
   assert.doesNotMatch(source, /redirect\(["']\/signin["']\)/);
   assert.doesNotMatch(source, /redirect\(["']\/login["']\)/);
 });
